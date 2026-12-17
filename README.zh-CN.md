@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>轻量 · 快速 · 专注标注的 Windows 截图工具</strong><br />
-  [English](README.md) | [简体中文](README.zh-CN.md) · [使用教程](docs/06-使用教程.md) · [产品介绍页](https://tools.laputa.icu/laputasnap/) · https://www.laputa.icu
+  [English](README.md) | [简体中文](README.zh-CN.md) · [使用教程](docs/06-使用教程.md) · [产品介绍页](https://tools.laputa.icu/snap/) · https://www.laputa.icu
 </p>
 
 > 本文件为 [README.md](README.md) 的中文翻译；如有差异，以英文版为准。
@@ -42,7 +42,7 @@
 
 标注快捷键：`V` 选择、`A` 箭头、`B` 气泡、`N` 序号、`R` 矩形、`O` 圆形、`C` 弧形箭头、`L` 直线连画、`P` 画笔、`H` 荧光笔、`E` 橡皮擦、`M` 马赛克；`Ctrl+Z` 撤销、`Ctrl+Y` 重做、`Delete` 删除选中、`Enter` 完成并复制。
 
-> 完整操作说明见 [使用教程](docs/06-使用教程.md)，或打开 [官网产品介绍 + 教程](https://tools.laputa.icu/laputasnap/)。
+> 完整操作说明见 [使用教程](docs/06-使用教程.md)，或打开 [官网产品介绍 + 教程](https://tools.laputa.icu/snap/)。
 
 ---
 
@@ -109,7 +109,7 @@ LaputaSnap/
 | 文档 | 内容 |
 |---|---|
 | [使用教程](docs/06-使用教程.md) / [User Guide](docs/06-User-Guide.md) | 安装、截图、标注、贴图、设置、快捷键、FAQ |
-| [产品介绍 + 完整教程](https://tools.laputa.icu/laputasnap/) | 官网中英双语页面，含完整教程与 FAQ |
+| [产品介绍 + 完整教程](https://tools.laputa.icu/snap/) | 官网中英双语页面，含完整教程与 FAQ |
 | [贡献指南](CONTRIBUTING.md)、[安全政策](SECURITY.md)、[第三方声明](THIRD_PARTY_NOTICES.md) | 开源协作 |
 
 ## 📄 许可证

@@ -35,7 +35,7 @@ Desktop.ini
 # ---- Experimental Rust/Tauri tree (unbuilt, kept locally) ----
 src-tauri/
 
-# ---- Product landing page (deployed to tools.laputa.icu/laputasnap) ----
+# ---- Product landing page (deployed to tools.laputa.icu/snap) ----
 site/
 
 # ---- Internal development notes (not part of public docs) ----

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A lightweight Windows screenshot tool built for annotation.</strong><br />
-  [English](README.md) | [简体中文](README.zh-CN.md) · [User Guide](docs/06-User-Guide.md) · [Landing page](https://tools.laputa.icu/laputasnap/) · https://www.laputa.icu
+  [English](README.md) | [简体中文](README.zh-CN.md) · [User Guide](docs/06-User-Guide.md) · [Landing page](https://tools.laputa.icu/snap/) · https://www.laputa.icu
 </p>
 
 **LaputaSnap** is a desktop screenshot and annotation tool for Windows: hit a
@@ -48,7 +48,7 @@ Annotation keys: `V` Select, `A` Arrow, `B` Bubble, `N` Step, `R` Rectangle,
 `Enter` Done and copy.
 
 > Full instructions: [User Guide](docs/06-User-Guide.md), or open the
-> [product page](https://tools.laputa.icu/laputasnap/).
+> [product page](https://tools.laputa.icu/snap/).
 
 ---
 
@@ -132,7 +132,7 @@ LaputaSnap/
 | Document | Contents |
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | Install, capture, annotate, pin, settings, hotkeys, FAQ |
-| [Product page & guide](https://tools.laputa.icu/laputasnap/) | Official bilingual page with full guide and FAQ |
+| [Product page & guide](https://tools.laputa.icu/snap/) | Official bilingual page with full guide and FAQ |
 | [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Third-party notices](THIRD_PARTY_NOTICES.md) | Collaboration |
 
 ## 📄 License
