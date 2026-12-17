@@ -133,7 +133,6 @@ LaputaSnap/
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | Install, capture, annotate, pin, settings, hotkeys, FAQ |
 | [Product page & guide](https://tools.laputa.icu/laputasnap/) | Official bilingual page with full guide and FAQ |
-| [Release checklist](docs/07-开源发布清单.md) | Steps before publishing |
 | [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Third-party notices](THIRD_PARTY_NOTICES.md) | Collaboration |
 
 ## 📄 License

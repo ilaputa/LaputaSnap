@@ -86,7 +86,7 @@ LaputaSnap/
 │       └── i18n.py / ocr.py
 ├── installer/                 # 安装器构建源码
 ├── scripts/                   # 构建、图标、i18n 抽取脚本
-└── docs/                      # 使用教程与发布清单
+└── docs/                      # 中英双语使用教程
 ```
 
 ## 🔧 实现要点
@@ -110,7 +110,6 @@ LaputaSnap/
 |---|---|
 | [使用教程](docs/06-使用教程.md) / [User Guide](docs/06-User-Guide.md) | 安装、截图、标注、贴图、设置、快捷键、FAQ |
 | [产品介绍 + 完整教程](https://tools.laputa.icu/laputasnap/) | 官网中英双语页面，含完整教程与 FAQ |
-| [开源发布清单](docs/07-开源发布清单.md) | 发布前步骤与后续操作 |
 | [贡献指南](CONTRIBUTING.md)、[安全政策](SECURITY.md)、[第三方声明](THIRD_PARTY_NOTICES.md) | 开源协作 |
 
 ## 📄 许可证
