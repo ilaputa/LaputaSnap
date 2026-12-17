@@ -1,4 +1,4 @@
-# LaputaSnap User Guide (v2.1.6)
+# LaputaSnap User Guide (v2.1.7)
 
 > [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/snap/)
 
@@ -38,7 +38,8 @@ default; choose **Exit** from the tray menu to fully quit.
    - Changed your mind? `Esc` or right-click cancels.
 3. Releasing the mouse opens the **annotation editor** with the capture ready.
 4. Press `Enter` (or click "Done and copy") to put the result on the clipboard,
-   then `Ctrl+V` anywhere.
+   then `Ctrl+V` anywhere. **Double-clicking the capture** does the same: it
+   finishes the capture and copies it to the clipboard.
 
 > The very first capture may take an extra fraction of a second while the UI
 > warms up; subsequent captures respond immediately.
@@ -73,6 +74,11 @@ Useful details:
   capture pixels), Gaussian blur (softer), and solid block (opaque color).
   Default strength and color live in the Interface section.
 - **Polyline**: click point by point, finish with double-click or `Enter`.
+- **Toolbar alignment**: when the capture sits in the centre of a monitor, the
+  main toolbar and the secondary toolbar centre together on the same axis; near
+  the left or right edge they align adaptively so nothing goes off screen.
+  Settings → Interface → Menu bar alignment: Auto (default), Always centred,
+  Always edge-aligned.
 - Letter shortcuts are ignored while a text field has focus, so typing never
   switches tools.
 
@@ -80,8 +86,8 @@ Useful details:
 
 ## 4. Save, Copy & File Naming
 
-- **Copy**: `Enter` / "Done and copy". General settings can close the editor and
-  show a confirmation after copying.
+- **Copy**: `Enter` / "Done and copy" / double-click the capture. General
+  settings can close the editor and show a confirmation after copying.
 - **Save**: click "Save image" — **PNG / JPG / WebP** with adjustable quality.
 - **File name**: Settings → Output → filename template, supporting `{prefix}`,
   `{time}` and `{date}`; the extension follows the chosen format.
@@ -116,7 +122,7 @@ immediately and persisted:
 | Section | What it controls |
 |---|---|
 | General | Launch at startup, start minimized to tray, minimize-to-tray on close, auto-enter editor / auto-copy after capture, remember last region, recent capture count |
-| Interface | **UI language**, light/dark/system theme, UI scale, toolbar size & icon size, default annotation color/width/font/bubble style, mosaic strength & color |
+| Interface | **UI language**, light/dark/system theme, UI scale, toolbar size & icon size, menu bar alignment (auto / centred / edge), default annotation color/width/font/bubble style, mosaic strength & color |
 | Screenshot | Default mode, delay, include mouse pointer, multi-monitor policy, mask opacity, magnifier, aspect-ratio lock, OCR switches |
 | Pin | Always-on-top, scale, opacity, border, dragging, multiple pins, position memory, close confirmation |
 | Output | Save folder, filename template and time format, collision numbering, format & quality, export scale, post-export behavior, clipboard PNG |
@@ -174,7 +180,7 @@ tolerance and time hysteresis. If it still feels off, disable the relevant
 auto-detection option in Settings → Screenshot, or simply drag a custom region.
 
 **Q: The app briefly appears in the taskbar at startup.**
-v2.1.6 removes the startup taskbar entry via `ITaskbarList::DeleteTab`,
+v2.1.6 and later remove the startup taskbar entry via `ITaskbarList::DeleteTab`,
 `WS_EX_TOOLWINDOW` and window-handle watching. If you still see one, it is
 usually the Windows icon/taskbar cache — restart Explorer.
 

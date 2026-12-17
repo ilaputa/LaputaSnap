@@ -14,7 +14,7 @@ global hotkey, drag a region (or let it detect windows and web-page blocks),
 then annotate, pixelate, pin to screen, save or copy — without uploading
 anything.
 
-Current version: **v2.1.6**, built with Python + pywebview (Edge WebView2),
+Current version: **v2.1.7**, built with Python + pywebview (Edge WebView2),
 packaged and tested on Windows x64.
 
 ---
@@ -23,12 +23,12 @@ packaged and tested on Windows x64.
 
 | Area | Capabilities |
 |---|---|
-| **Capture** | Global hotkeys, fullscreen / region / window capture, frozen-screen overlay, automatic window & web-content region detection (UIA), size labels, magnifier and pixel hints, multi-monitor, high-DPI, optional mouse pointer, delayed capture |
+| **Capture** | Global hotkeys, fullscreen / region / window capture, frozen-screen overlay, automatic window & web-content region detection (UIA), size labels, magnifier and pixel hints, multi-monitor, high-DPI, optional mouse pointer, delayed capture, double-click the capture to finish and copy |
 | **Annotation** | Arrow, speech bubble with draggable tail, step numbers, rectangle / ellipse / rounded square, curved arrow, polyline, pen, highlighter, eraser, mosaic / Gaussian blur / solid block; configurable color, stroke width, font size, font family, fill & outline; undo / redo / delete / clear |
 | **Output** | PNG / JPG / WebP, clipboard as PNG, filename templates `{prefix} {time} {date}`, automatic `(1)(2)(3)` collision suffixes, date folders, export preview, auto-copy / open folder after export, original resolution |
 | **Pin to screen** | Independent always-on-top borderless layered windows, drag, wheel zoom, double-click to restore 100%, multiple pins, border / shadow / position memory, close confirmation |
 | **Settings** | Eight sections — General, Interface, Screenshot, Pin, Output, Control, Update, About; applied instantly and persisted |
-| **Language & theme** | Simplified Chinese / English with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size |
+| **Language & theme** | Simplified Chinese / English with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars |
 | **OS integration** | System tray, minimize-to-tray on close, launch at startup, customizable global hotkeys with conflict detection, recent capture history |
 
 Default global hotkeys:
@@ -45,7 +45,7 @@ Default global hotkeys:
 Annotation keys: `V` Select, `A` Arrow, `B` Bubble, `N` Step, `R` Rectangle,
 `O` Ellipse, `C` Curved arrow, `L` Polyline, `P` Pen, `H` Highlighter,
 `E` Eraser, `M` Mosaic; `Ctrl+Z` Undo, `Ctrl+Y` Redo, `Delete` Remove selected,
-`Enter` Done and copy.
+`Enter` Done and copy; double-clicking the capture does the same.
 
 > Full instructions: [User Guide](docs/06-User-Guide.md), or open the
 > [product page](https://tools.laputa.icu/snap/).

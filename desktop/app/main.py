@@ -571,6 +571,12 @@ class App:
                 "top": int(rect["top"]),
                 "mode": "region",
             }
+            # 显示器列表（物理像素绝对坐标）：前端据此判断选区所在显示器、
+            # 以及截图是否位于显示器正中，从而决定菜单栏居中或靠边自适应。
+            try:
+                payload["monitors"] = capture.list_monitors()
+            except Exception:
+                payload["monitors"] = []
             # 整屏背景：优先用选区阶段冻结的整帧（和拖拽时看到的一致），否则重新抓一帧
             full_b64 = frame.get("full_png_base64") or ""
             full_w = int(frame.get("full_width") or 0)
