@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A lightweight Windows screenshot tool built for annotation.</strong><br />
-  [English](README.md) | [简体中文](README.zh-CN.md) · [User Guide](docs/06-User-Guide.md) · [Landing page](site/index.html) · https://www.laputa.icu
+  [English](README.md) | [简体中文](README.zh-CN.md) · [User Guide](docs/06-User-Guide.md) · [Landing page](https://tools.laputa.icu/laputasnap/) · https://www.laputa.icu
 </p>
 
 **LaputaSnap** is a desktop screenshot and annotation tool for Windows: hit a
@@ -48,7 +48,7 @@ Annotation keys: `V` Select, `A` Arrow, `B` Bubble, `N` Step, `R` Rectangle,
 `Enter` Done and copy.
 
 > Full instructions: [User Guide](docs/06-User-Guide.md), or open the
-> [single-page guide](site/index.html).
+> [product page](https://tools.laputa.icu/laputasnap/).
 
 ---
 
@@ -95,8 +95,7 @@ LaputaSnap/
 │       └── i18n.py / ocr.py
 ├── installer/                 # Installer build sources
 ├── scripts/                   # Build, icon and i18n extraction scripts
-├── docs/                      # Analysis, architecture, guides, test records
-└── site/index.html            # Single-page product site + full guide (ZH/EN)
+└── docs/                      # Guides and release checklist
 ```
 
 ## 🔧 Implementation Notes
@@ -133,8 +132,7 @@ LaputaSnap/
 | Document | Contents |
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | Install, capture, annotate, pin, settings, hotkeys, FAQ |
-| [Single-page site + guide](site/index.html) | Offline bilingual page, suitable for GitHub Pages |
-| [Test records](docs/04-测试记录.md) | Per-item verification results |
+| [Product page & guide](https://tools.laputa.icu/laputasnap/) | Official bilingual page with full guide and FAQ |
 | [Release checklist](docs/07-开源发布清单.md) | Steps before publishing |
 | [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Third-party notices](THIRD_PARTY_NOTICES.md) | Collaboration |
 

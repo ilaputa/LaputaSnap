@@ -1,6 +1,6 @@
 # LaputaSnap User Guide (v2.1.6)
 
-> [中文版](06-使用教程.md) · [Back to README](../README.md) · [Offline single-page guide](../site/index.html)
+> [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/laputasnap/)
 
 This guide covers the Windows desktop build of LaputaSnap. Everything runs
 **locally** — captures and settings are never uploaded to a server.

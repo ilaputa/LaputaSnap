@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>轻量 · 快速 · 专注标注的 Windows 截图工具</strong><br />
-  [English](README.md) | [简体中文](README.zh-CN.md) · [使用教程](docs/06-使用教程.md) · [产品介绍页](site/index.html) · https://www.laputa.icu
+  [English](README.md) | [简体中文](README.zh-CN.md) · [使用教程](docs/06-使用教程.md) · [产品介绍页](https://tools.laputa.icu/laputasnap/) · https://www.laputa.icu
 </p>
 
 > 本文件为 [README.md](README.md) 的中文翻译；如有差异，以英文版为准。
@@ -42,7 +42,7 @@
 
 标注快捷键：`V` 选择、`A` 箭头、`B` 气泡、`N` 序号、`R` 矩形、`O` 圆形、`C` 弧形箭头、`L` 直线连画、`P` 画笔、`H` 荧光笔、`E` 橡皮擦、`M` 马赛克；`Ctrl+Z` 撤销、`Ctrl+Y` 重做、`Delete` 删除选中、`Enter` 完成并复制。
 
-> 完整操作说明见 [使用教程](docs/06-使用教程.md)，或打开 [单页产品介绍 + 教程](site/index.html)。
+> 完整操作说明见 [使用教程](docs/06-使用教程.md)，或打开 [官网产品介绍 + 教程](https://tools.laputa.icu/laputasnap/)。
 
 ---
 
@@ -86,8 +86,7 @@ LaputaSnap/
 │       └── i18n.py / ocr.py
 ├── installer/                 # 安装器构建源码
 ├── scripts/                   # 构建、图标、i18n 抽取脚本
-├── docs/                      # 分析、架构、教程、测试记录
-└── site/index.html            # 单页产品介绍 + 完整教程（中英可切换）
+└── docs/                      # 使用教程与发布清单
 ```
 
 ## 🔧 实现要点
@@ -110,8 +109,7 @@ LaputaSnap/
 | 文档 | 内容 |
 |---|---|
 | [使用教程](docs/06-使用教程.md) / [User Guide](docs/06-User-Guide.md) | 安装、截图、标注、贴图、设置、快捷键、FAQ |
-| [单页产品介绍 + 教程](site/index.html) | 可离线打开的中英双语页面，适合 GitHub Pages / 官网 |
-| [功能测试记录](docs/04-测试记录.md) | 逐项实测结果 |
+| [产品介绍 + 完整教程](https://tools.laputa.icu/laputasnap/) | 官网中英双语页面，含完整教程与 FAQ |
 | [开源发布清单](docs/07-开源发布清单.md) | 发布前步骤与后续操作 |
 | [贡献指南](CONTRIBUTING.md)、[安全政策](SECURITY.md)、[第三方声明](THIRD_PARTY_NOTICES.md) | 开源协作 |
 

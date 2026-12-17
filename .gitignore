@@ -35,7 +35,11 @@ Desktop.ini
 # ---- Experimental Rust/Tauri tree (unbuilt, kept locally) ----
 src-tauri/
 
+# ---- Product landing page (deployed to tools.laputa.icu/laputasnap) ----
+site/
+
 # ---- Internal development notes (not part of public docs) ----
+docs/04-测试记录.md
 docs/01-现有代码分析.md
 docs/02-工程架构与实施计划.md
 docs/03-设置中心规格映射.md
