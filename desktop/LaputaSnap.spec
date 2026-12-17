@@ -1,12 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_data_files
 
-datas = [('F:/AI工作/2026-12-16-14-56-00/LaputaSnap/desktop/frontend', 'frontend')]
+datas = [('desktop/frontend', 'frontend')]
 datas += collect_data_files('webview')
 
 
 a = Analysis(
-    ['F:/AI工作/2026-12-16-14-56-00/LaputaSnap/desktop/run.py'],
+    ['desktop/run.py'],
     pathex=[],
     binaries=[],
     datas=datas,
@@ -36,7 +36,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['F:/AI工作/2026-12-16-14-56-00/LaputaSnap/src-tauri/icons/icon.ico'],
+    icon=['src-tauri/icons/icon.ico'],
 )
 coll = COLLECT(
     exe,

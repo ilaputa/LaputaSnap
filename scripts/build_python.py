@@ -23,6 +23,18 @@ def run(cmd: list[str]) -> int:
     return os.system(" ".join(f'"{c}"' if " " in c else c for c in cmd))
 
 
+def sanitize_spec(path: Path) -> None:
+    """把 PyInstaller 生成 spec 里的本机绝对路径改成仓库相对路径，便于开源共享。"""
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    prefix = str(ROOT).replace("\\", "/") + "/"
+    cleaned = text.replace(prefix, "")
+    if cleaned != text:
+        path.write_text(cleaned, encoding="utf-8")
+        print("spec 已转为相对路径:", path, flush=True)
+
+
 def main() -> int:
     RELEASE.mkdir(parents=True, exist_ok=True)
     # 沙箱 safe-delete 会拦截批量删除。旧目录用 rename 让位（非删除），
@@ -98,6 +110,7 @@ def main() -> int:
     print("便携包:", zip_path, f"({zip_path.stat().st_size / 1024 / 1024:.1f} MB)")
     print("绿色目录:", app_dir)
     print("主程序:", exe)
+    sanitize_spec(spec)
     return 0
 
 

@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['F:/AI工作/2026-12-16-14-56-00/LaputaSnap/installer/setup.py'],
+    ['installer/setup.py'],
     pathex=[],
     binaries=[],
-    datas=[('F:/AI工作/2026-12-16-14-56-00/LaputaSnap/installer/payload.zip', '.'), ('F:/AI工作/2026-12-16-14-56-00/LaputaSnap/installer/icon.ico', '.')],
+    datas=[('installer/payload.zip', '.'), ('installer/icon.ico', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['F:/AI工作/2026-12-16-14-56-00/LaputaSnap/installer/icon.ico'],
+    icon=['installer/icon.ico'],
 )

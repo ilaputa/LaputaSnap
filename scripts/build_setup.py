@@ -13,6 +13,19 @@ INSTALLER = ROOT / "installer"
 RELEASE = ROOT / "release"
 PAYLOAD = RELEASE / "LaputaSnap-Portable-x64.zip"
 ICON = ROOT / "src-tauri" / "icons" / "icon.ico"
+SPEC = INSTALLER / "LaputaSnap-Setup-x64.spec"
+
+
+def sanitize_spec(path: Path) -> None:
+    """把 PyInstaller 生成 spec 里的本机绝对路径改成仓库相对路径，便于开源共享。"""
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    prefix = str(ROOT).replace("\\", "/") + "/"
+    cleaned = text.replace(prefix, "")
+    if cleaned != text:
+        path.write_text(cleaned, encoding="utf-8")
+        print("spec 已转为相对路径:", path, flush=True)
 
 
 def main() -> int:
@@ -46,6 +59,7 @@ def main() -> int:
         return rc
     out = RELEASE / "LaputaSnap-Setup-x64.exe"
     print("安装器:", out, f"({out.stat().st_size/1024/1024:.1f} MB)" if out.exists() else "未生成")
+    sanitize_spec(SPEC)
     return 0 if out.exists() else 1
 
 
