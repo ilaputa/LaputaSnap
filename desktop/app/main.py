@@ -206,7 +206,9 @@ class App:
         style = _u32.GetWindowLongPtrW(hwnd, GWL_STYLE)
         ex = _u32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
         new_style = (style & ~(WS_CAPTION | WS_THICKFRAME)) | WS_POPUP | WS_VISIBLE
-        new_ex = (ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW
+        # 截图编辑层会临时加 WS_EX_TOPMOST；回到设置页/主窗口时必须清掉，
+        # 否则设置窗口会一直压在其他程序上面（比 z-order 更持久的置顶样式）。
+        new_ex = (ex | WS_EX_TOOLWINDOW) & ~(WS_EX_APPWINDOW | WS_EX_TOPMOST)
         if new_style != style:
             _u32.SetWindowLongPtrW(hwnd, GWL_STYLE, new_style)
         if new_ex != ex:
@@ -224,9 +226,10 @@ class App:
         self._capture_chrome = None
         self._apply_borderless(hwnd)
         vx, vy, vw, _vh = region_overlay.virtual_screen()
+        # 不带 SWP_NOZORDER：HWND_NOTOPMOST 才会真正把窗口从置顶组里拿下来
         _u32.SetWindowPos(
             hwnd, HWND_NOTOPMOST, vx + vw + 300, vy + 120, 1280, 820,
-            SWP_NOACTIVATE | SWP_NOZORDER | SWP_FRAMECHANGED,
+            SWP_NOACTIVATE | SWP_FRAMECHANGED,
         )
         self._editor_visible = False
         self._capture_shown = False
@@ -352,7 +355,8 @@ class App:
         w, h = 1280, 820
         x = vx + max(0, (vw - w) // 2)
         y = vy + max(0, (vh - h) // 2)
-        _u32.SetWindowPos(hwnd, HWND_TOP, x, y, w, h,
+        # 普通窗口：放到非置顶组顶部即可，不再常驻最顶层
+        _u32.SetWindowPos(hwnd, HWND_NOTOPMOST, x, y, w, h,
                           SWP_NOACTIVATE | SWP_FRAMECHANGED)
         _u32.ShowWindow(hwnd, SW_SHOW)
         _u32.SetForegroundWindow(hwnd)
@@ -393,7 +397,7 @@ class App:
                 w, h = 1280, 820
                 x = vx + max(0, (vw - w) // 2)
                 y = vy + max(0, (vh - h) // 2)
-            _u32.SetWindowPos(hwnd, HWND_TOP, x, y, w, h,
+            _u32.SetWindowPos(hwnd, HWND_NOTOPMOST, x, y, w, h,
                               SWP_NOACTIVATE | SWP_FRAMECHANGED)
             _u32.ShowWindow(hwnd, SW_SHOW)
             _u32.SetForegroundWindow(hwnd)

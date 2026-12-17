@@ -95,7 +95,7 @@ def main() -> int:
         "直接双击 LaputaSnap.exe 运行。\n"
         "配置与截图保存在本目录 data 文件夹。\n"
         "默认截图快捷键：F1（全局）。\n"
-        "官网：https://www.laputa.icu\n",
+        "官网：https://tools.laputa.icu/snap/\n",
         encoding="utf-8",
     )
 

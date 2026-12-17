@@ -2459,17 +2459,22 @@
     function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
     function annotationHit(a,p){const pad=12;if(isArrowItem(a))return hitTestArrowBody(a,p)||!!hitTestArrowHandles(a,p);if(['rect','circle','mosaic'].includes(a.type))return p.x>=Math.min(a.x,a.x+a.w)-pad&&p.x<=Math.max(a.x,a.x+a.w)+pad&&p.y>=Math.min(a.y,a.y+a.h)-pad&&p.y<=Math.max(a.y,a.y+a.h)+pad;if(['pen','highlighter','polyline'].includes(a.type)){for(let i=1;i<(a.points||[]).length;i++)if(segDist(p,a.points[i-1],a.points[i])<=pad+(a.type==='highlighter'?10:0))return true;}if(a.type==='step')return Math.hypot(p.x-a.x,p.y-a.y)<18;if(a.type==='text')return Math.abs(p.x-a.x)<150&&Math.abs(p.y-a.y)<42;if(a.type==='callout'){const l=getCalloutLayout(a);const pad=8;if(p.x>=l.bx-pad&&p.x<=l.bx+l.boxW+pad&&p.y>=l.by-pad&&p.y<=l.by+l.boxH+pad)return true;return Math.hypot(p.x-l.tipX,p.y-l.tipY)<=16;}return false;}
     function eraseAtPoint(p){for(let i=state.annotations.length-1;i>=0;i--){if(annotationHit(state.annotations[i],p)){pushHistory();state.annotations.splice(i,1);if(state.selectedIndex===i)state.selectedIndex=-1;else if(state.selectedIndex>i)state.selectedIndex--;renderCanvas();break;}}}
-    // 双击画面：与「完成并复制」按钮一致，直接完成截图并保存到系统剪贴板。
-    // 直线连画工具下双击仍是「结束连线」，文字/气泡输入中不抢占双击。
-    canvas.addEventListener('dblclick', e => {
-      if (state.tool === 'polyline' && state.polylineDraft) {
-        e.preventDefault(); finishPolyline(false); return;
-      }
+    // 双击画面：与「完成并复制」按钮一致，完成截图、保存到系统剪贴板并退出编辑层。
+    // 用 document 级监听，双击选区框、遮罩或画面任意空白处都能完成；
+    // 工具栏、输入框、OCR 面板等交互控件上的双击不触发，直线连画下仍是「结束连线」。
+    document.addEventListener('dblclick', e => {
+      if (!document.documentElement.classList.contains('ls-capture')) return;
       if (document.activeElement === inlineTextInput ||
           (document.activeElement && document.activeElement.id === 'ocrResultTextarea')) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('#toolbarWrapper, #ocrModal, #settingsPanel, input, textarea, select, button, a')) return;
+      if (state.tool === 'polyline' && state.polylineDraft) {
+        if (t === canvas) { e.preventDefault(); finishPolyline(false); }
+        return;
+      }
       if (state.captureIsRegion && typeof completeCapture === 'function') {
         e.preventDefault();
-        completeCapture();
+        completeCapture({ forceClose: true });
       }
     });
 
@@ -3695,7 +3700,7 @@
           <img class="settings-about-logo" src="assets/logo.svg" alt="LaputaSnap" draggable="false" />
           <div class="settings-about-name">LaputaSnap</div>
           <div class="settings-about-desc">轻量、高效的截图与标注工具。</div>
-          <a class="settings-about-link" href="https://www.laputa.icu" target="_blank" rel="noopener" onclick="SettingsUI.openSite(event)">https://www.laputa.icu</a>
+          <a class="settings-about-link" href="https://tools.laputa.icu/snap/" target="_blank" rel="noopener" onclick="SettingsUI.openSite(event)">https://tools.laputa.icu/snap/</a>
         </div>` + group('版本信息',
           `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">当前版本</div></div><div class="settings-row-control"><span class="settings-range-value">${APP_VERSION}</span></div></div>` +
           `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">更新渠道</div></div><div class="settings-row-control"><span class="settings-range-value">${settings.update.channel === 'beta' ? '测试版' : '稳定版'}</span></div></div>`
@@ -3703,7 +3708,7 @@
           rowButton('检查更新', '', '检查更新', 'SettingsUI.checkUpdate()') +
           rowButton('访问官方网站', '通过外部浏览器打开。', '访问官网', 'SettingsUI.openSiteDirect()') +
           rowButton('用户反馈', '反馈渠道尚未配置。', '用户反馈', 'SettingsUI.feedback()')
-        ) + `<div class="settings-about-copyright">版权所有 © 2026 Laputa。保留所有权利。<br>www.laputa.icu</div>`;
+        ) + `<div class="settings-about-copyright">版权所有 © 2026 Laputa。保留所有权利。<br>tools.laputa.icu/snap/</div>`;
       }
 
       const VIEW_BUILDERS = { general: viewGeneral, interface: viewInterface, screenshot: viewScreenshot,
@@ -3903,8 +3908,8 @@
           if (box) box.textContent = '更新服务尚未配置。未接入真实更新服务前，不会显示任何版本检查结果。';
           showToast('更新服务尚未配置');
         },
-        openSite(e) { if (e) e.preventDefault(); bridge.openExternal('https://www.laputa.icu'); },
-        openSiteDirect() { bridge.openExternal('https://www.laputa.icu'); },
+        openSite(e) { if (e) e.preventDefault(); bridge.openExternal('https://tools.laputa.icu/snap/'); },
+        openSiteDirect() { bridge.openExternal('https://tools.laputa.icu/snap/'); },
         feedback() { showToast('用户反馈渠道尚未配置'); },
         toastEditKeysDefault() { showToast('编辑快捷键沿用现有实现，无需恢复'); },
         startHotkey(key) {
@@ -4526,12 +4531,14 @@
     };
 
     // ---------- 4. 覆盖演示函数：真实复制到剪贴板 ----------
-    window.completeCapture = async function () {
+    window.completeCapture = async function (opts) {
       try {
         await window.LaputaSnapNative.copyImage(composeBase64());
         showToast('已复制到系统剪贴板');
         const s = currentSettings();
-        if (!s || s.general.closeEditorAfterCopy !== false) {
+        // 双击画面属于「完成」动作，无论「复制后自动关闭」设置如何都要退出编辑层
+        const forceClose = !!(opts && opts.forceClose);
+        if (forceClose || !s || s.general.closeEditorAfterCopy !== false) {
           // 复制成功即隐藏编辑窗口，只留托盘，不再出现“关不掉的窗口”
           setTimeout(function () { window.LaputaSnapNative.closeEditor(); }, 60);
         }
