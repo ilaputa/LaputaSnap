@@ -1,0 +1,42 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Build artefacts (binaries belong in GitHub Releases, not in Git) ----
+build/
+build_setup/
+dist/
+release/
+desktop/frontend/
+installer/payload.zip
+installer/LaputaSnap-Setup-x64/
+*.spec.bak
+
+# ---- Runtime / user data ----
+data/
+*.log
+*.tmp
+*.bak
+*_old_*/
+Thumbs.db
+Desktop.ini
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# ---- Experimental Rust/Tauri tree (unbuilt, kept locally) ----
+src-tauri/
+
+# ---- Internal development notes (not part of public docs) ----
+docs/01-现有代码分析.md
+docs/02-工程架构与实施计划.md
+docs/03-设置中心规格映射.md
+docs/05-打包定制说明.md

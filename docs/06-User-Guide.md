@@ -1,0 +1,197 @@
+# LaputaSnap User Guide (v2.1.6)
+
+> [中文版](06-使用教程.md) · [Back to README](../README.md) · [Offline single-page guide](../site/index.html)
+
+This guide covers the Windows desktop build of LaputaSnap. Everything runs
+**locally** — captures and settings are never uploaded to a server.
+
+---
+
+## 1. Install & First Run
+
+**Requirements**: Windows 10/11 x64 with the **Microsoft Edge WebView2
+Runtime** installed (usually preinstalled on Windows 11; if prompted at
+startup, install the "WebView2 Runtime Evergreen" package from Microsoft).
+
+Pick either build:
+
+| Build | How to use | Data location |
+|---|---|---|
+| Installer `LaputaSnap-Setup-x64.exe` | Run it, choose the install folder and optional desktop shortcut | User directories such as `%APPDATA%\LaputaSnap` |
+| Portable `LaputaSnap-Portable-x64.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
+
+After launch the app lives in the **system tray** (dark icon at bottom right).
+Left-click the tray icon to open the main window, right-click for capture,
+settings and exit. Closing the main window only minimizes to the tray by
+default; choose **Exit** from the tray menu to fully quit.
+
+---
+
+## 2. Your First Capture
+
+1. Press **`F1`** from anywhere (no need to open the app first).
+2. The screen freezes into a translucent overlay. Moving the mouse
+   automatically highlights **windows and web-page content blocks** with a size
+   label; you can also **left-drag** to draw a custom region.
+   - A magnifier and pixel hints help align edges.
+   - `Ctrl+Shift+F` captures the fullscreen, `Ctrl+Shift+W` the active window.
+   - Changed your mind? `Esc` or right-click cancels.
+3. Releasing the mouse opens the **annotation editor** with the capture ready.
+4. Press `Enter` (or click "Done and copy") to put the result on the clipboard,
+   then `Ctrl+V` anywhere.
+
+> The very first capture may take an extra fraction of a second while the UI
+> warms up; subsequent captures respond immediately.
+
+---
+
+## 3. Annotation Editor
+
+The top bar holds the tools; the second row holds style options for the active
+tool. Every tool has a keyboard shortcut:
+
+| Key | Tool | Key | Tool |
+|---|---|---|---|
+| `V` | Select / move | `A` | Arrow |
+| `B` | Speech bubble | `N` | Step number |
+| `R` | Rectangle | `O` | Circle / ellipse |
+| `C` | Curved arrow | `L` | Polyline |
+| `P` | Pen | `H` | Highlighter |
+| `E` | Eraser | `M` | Mosaic |
+
+General: `Ctrl+Z` undo, `Ctrl+Y` redo, `Delete` remove selected, `Esc` cancel
+the current action, and "Clear all annotations" wipes them in one click.
+
+Useful details:
+
+- **Speech bubble**: after placing it, drag the **tail** to change direction and
+  length; select it to edit text, background color, solid/transparent and corner
+  style.
+- **Step numbers**: consecutive clicks auto-increment from the configured start
+  number — handy for step-by-step instructions.
+- **Mosaic / privacy masking**: three modes — pixelate (samples the actual
+  capture pixels), Gaussian blur (softer), and solid block (opaque color).
+  Default strength and color live in the Interface section.
+- **Polyline**: click point by point, finish with double-click or `Enter`.
+- Letter shortcuts are ignored while a text field has focus, so typing never
+  switches tools.
+
+---
+
+## 4. Save, Copy & File Naming
+
+- **Copy**: `Enter` / "Done and copy". General settings can close the editor and
+  show a confirmation after copying.
+- **Save**: click "Save image" — **PNG / JPG / WebP** with adjustable quality.
+- **File name**: Settings → Output → filename template, supporting `{prefix}`,
+  `{time}` and `{date}`; the extension follows the chosen format.
+- **No overwrites**: collision numbering is on by default, so same-second
+  duplicates become `(1)`, `(2)` and existing files are never replaced.
+- **Folder**: `Pictures/LaputaSnap` by default; optional date subfolders, export
+  preview, auto-copy and "open folder after export".
+- **History**: kept separately from image files; clearing history does not
+  delete exported pictures.
+
+---
+
+## 5. Pin to Screen
+
+Click "Pin to screen" in the editor (tooltip `F3`), or use the global hotkey
+`Ctrl+Shift+P` to pin the most recent capture.
+
+- A pin is a separate borderless always-on-top window: **drag** it, **wheel to
+  zoom**, **double-click to restore 100% scale**.
+- Multiple pins are allowed by default — useful for comparing documents, code
+  or prices.
+- Settings → Pin controls default scale/opacity, border and shadow, size info,
+  close button, close confirmation and position memory.
+
+---
+
+## 6. Settings
+
+Open Settings from the main window or tray menu. **Eight sections**, applied
+immediately and persisted:
+
+| Section | What it controls |
+|---|---|
+| General | Launch at startup, start minimized to tray, minimize-to-tray on close, auto-enter editor / auto-copy after capture, remember last region, recent capture count |
+| Interface | **UI language**, light/dark/system theme, UI scale, toolbar size & icon size, default annotation color/width/font/bubble style, mosaic strength & color |
+| Screenshot | Default mode, delay, include mouse pointer, multi-monitor policy, mask opacity, magnifier, aspect-ratio lock, OCR switches |
+| Pin | Always-on-top, scale, opacity, border, dragging, multiple pins, position memory, close confirmation |
+| Output | Save folder, filename template and time format, collision numbering, format & quality, export scale, post-export behavior, clipboard PNG |
+| Control | Global hotkey customization (click to record, clear, conflict detection), annotation shortcut reference |
+| Update | Check on startup, notification style, stable / beta channel |
+| About | Version, brand and copyright information |
+
+**Switch language**: Settings → Interface → UI language: Auto (follow system),
+简体中文 or English. The main window, toolbar, Settings and the native tray menu
+all refresh **immediately**, and the choice persists across restarts.
+
+---
+
+## 7. Hotkey Reference
+
+| Action | Default |
+|---|---|
+| Region capture | `F1` |
+| Fullscreen capture | `Ctrl+Shift+F` |
+| Window capture | `Ctrl+Shift+W` |
+| Show main window | `Ctrl+Shift+L` |
+| Pin last capture | `Ctrl+Shift+P` |
+| Cancel | `Esc` |
+| Done and copy | `Enter` |
+
+Global hotkeys are recorded one by one in Settings → Control. Conflicts with
+other apps or with each other are flagged in red.
+
+---
+
+## 8. FAQ
+
+**Q: F1 does nothing.**
+Check that the tray icon is present (app still running), then verify in
+Settings → Control that `F1` has not been cleared or conflicts with other
+software. Some laptops require the `Fn` combination.
+
+**Q: "JS bridge not ready, capture cancelled" or a brief white screen.**
+An occasional incompatibility between the local WebView2 Runtime and the
+WebView2 SDK used by the app. Press F1 again; if it repeats, repair/update the
+**Microsoft Edge WebView2 Runtime** or restart the app. Press `Esc` to leave a
+white screen immediately — it never gets stuck.
+
+**Q: The OCR button produces nothing.**
+No OCR engine is bundled in this release; the UI explicitly says "not
+configured" and never returns fake results.
+
+**Q: "Check for updates" says the service is not configured.**
+The online update service is not connected; the app does not fake "you're up to
+date". Check the project Releases page for new versions.
+
+**Q: The region box flickers or feels slow inside a browser.**
+Detection uses UIA web-content candidates plus z-order enumeration with
+tolerance and time hysteresis. If it still feels off, disable the relevant
+auto-detection option in Settings → Screenshot, or simply drag a custom region.
+
+**Q: The app briefly appears in the taskbar at startup.**
+v2.1.6 removes the startup taskbar entry via `ITaskbarList::DeleteTab`,
+`WS_EX_TOOLWINDOW` and window-handle watching. If you still see one, it is
+usually the Windows icon/taskbar cache — restart Explorer.
+
+**Q: Where are images and settings stored? Are they uploaded?**
+Installed builds use user directories; portable builds use `data/`. All
+processing is local — the app does not transmit captures, annotations or
+settings.
+
+**Q: How do I exit or uninstall completely?**
+Tray right-click → Exit. Installed builds uninstall through Windows "Apps &
+features" (exported pictures are preserved). For the portable build, delete the
+unzipped folder (back up `data/` first).
+
+---
+
+## 9. Feedback & Open Source
+
+- Project site & docs: <https://www.laputa.icu>
+- Issues & contributions: see `CONTRIBUTING.md` / `SECURITY.md`
+- License: MIT for source and docs; logo and branding are not covered

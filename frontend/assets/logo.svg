@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- LaputaSnap 标识：三片石墨蓝灰 #2A3140 叶片 + 三枚工业橙 #FF5A1F 三角形，严格 120° 三重旋转对称 -->
+  <defs>
+    <path id="blade" d="M243.359,52.274A14.742,14.742 0 0 1 268.892,52.274L372.227,231.256L325.446,312.283L209.344,111.189Z" fill="#2A3140" />
+  </defs>
+  <g id="blades">
+    <use href="#blade" />
+    <use href="#blade" transform="rotate(120 255.931 319.291)" />
+    <use href="#blade" transform="rotate(240 255.931 319.291)" />
+  </g>
+  <g id="triangles">
+    <polygon points="322.039,361.714 447.13,361.714 384.584,252.732" fill="#FF5A1F" />
+    <polygon points="123.779,463.987 248.87,463.987 186.325,355.004" fill="#FF5A1F" />
+    <polygon points="134.339,241.153 259.43,241.153 196.884,132.171" fill="#FF5A1F" />
+  </g>
+</svg>

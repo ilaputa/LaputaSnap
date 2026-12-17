@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaputaSnap 贴图</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; background:transparent; overflow:hidden;
+    font-family:"Microsoft YaHei",Arial,sans-serif; user-select:none; }
+  #img { position:absolute; inset:0; width:100%; height:100%; display:block;
+    object-fit:fill; cursor:move; -webkit-user-drag:none; user-drag:none; }
+  #frame { position:absolute; inset:0; border:2px solid #2563EB; border-radius:6px;
+    pointer-events:none; display:none; }
+  #bar { position:absolute; top:6px; right:6px; display:flex; align-items:center; gap:4px;
+    padding:3px 5px; border-radius:8px; background:rgba(15,23,42,.78);
+    opacity:0; transition:opacity .15s; pointer-events:none; }
+  body:hover #bar { opacity:1; pointer-events:auto; }
+  #bar button { width:24px; height:24px; border:0; border-radius:5px; color:#e2e8f0;
+    background:rgba(255,255,255,.12); font-size:14px; line-height:24px; cursor:pointer; }
+  #bar button:hover { background:rgba(255,255,255,.26); }
+  #sizeInfo { position:absolute; left:6px; bottom:6px; padding:2px 7px; border-radius:4px;
+    background:rgba(15,23,42,.78); color:#cbd5e1; font-size:11px; display:none; pointer-events:none; }
+</style>
+</head>
+<body>
+  <img id="img" alt="贴图" draggable="false">
+  <div id="frame"></div>
+  <div id="bar">
+    <button id="zoomOut" title="缩小">−</button>
+    <button id="zoomIn" title="放大">＋</button>
+    <button id="reset" title="恢复原始比例">1:1</button>
+    <button id="closeBtn" title="关闭贴图">✕</button>
+  </div>
+  <div id="sizeInfo"></div>
+
+<script>
+(function () {
+  'use strict';
+  var img = document.getElementById('img');
+  var frame = document.getElementById('frame');
+  var bar = document.getElementById('bar');
+  var sizeInfo = document.getElementById('sizeInfo');
+  var api = null;
+  var opts = {};
+  var natW = 0, natH = 0, zoom = 1;
+  var dragging = false, lastX = 0, lastY = 0;
+
+  function updateSize() {
+    if (!opts.showSize || !natW) { sizeInfo.style.display = 'none'; return; }
+    sizeInfo.style.display = 'block';
+    sizeInfo.textContent = Math.round(natW * zoom) + ' × ' + Math.round(natH * zoom) + ' px';
+  }
+
+  function applyZoom(next) {
+    zoom = Math.max(0.15, Math.min(6, next));
+    var w = Math.max(40, Math.round(natW * zoom));
+    var h = Math.max(40, Math.round(natH * zoom));
+    if (api && api.resize) api.resize({ width: w, height: h });
+    updateSize();
+  }
+
+  async function init() {
+    api = window.pywebview.api;
+    try {
+      var info = await api.info();
+      opts = (info && info.opts) || {};
+      if (info && info.dataUrl) {
+        img.src = info.dataUrl;
+        img.onload = function () {
+          natW = img.naturalWidth || 1;
+          natH = img.naturalHeight || 1;
+          updateSize();
+        };
+      }
+    } catch (e) { /* 保持窗口可见，避免静默失败 */ }
+
+    if (opts.opacity != null && opts.opacity < 1) document.documentElement.style.opacity = String(opts.opacity);
+    if (opts.showBorder) {
+      frame.style.display = 'block';
+      frame.style.borderColor = opts.borderColor || '#2563EB';
+    } else {
+      frame.style.display = 'none';
+    }
+    if (opts.showClose === false) document.getElementById('closeBtn').style.display = 'none';
+  }
+
+  // 等待 pywebview 注入 API
+  function boot() {
+    if (window.pywebview && window.pywebview.api) { init(); return true; }
+    return false;
+  }
+  if (!boot()) {
+    window.addEventListener('pywebviewready', boot);
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (boot() || ++tries > 100) clearInterval(timer);
+    }, 100);
+  }
+
+  // 拖动窗口（左键按住图片任意位置拖动）
+  // 优先走原生拖动：由后端按物理像素整体移动窗口，内容与窗口锁定，不会出现滚动/漂移
+  img.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || !api) return;
+    e.preventDefault();
+    if (typeof api.start_drag === 'function') {
+      dragging = false;
+      try { api.start_drag(); } catch (err) { /* 失败时回退到页面移动 */ }
+      return;
+    }
+    dragging = true;
+    lastX = e.screenX; lastY = e.screenY;
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging || !api) return;
+    var dx = Math.round(e.screenX - lastX);
+    var dy = Math.round(e.screenY - lastY);
+    if (!dx && !dy) return;
+    lastX = e.screenX; lastY = e.screenY;
+    api.move_by({ dx: dx, dy: dy });
+  });
+  window.addEventListener('mouseup', function () { dragging = false; });
+
+  // 滚轮缩放（修改窗口尺寸，保持中心不动）
+  window.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    applyZoom(e.deltaY < 0 ? zoom * 1.1 : zoom / 1.1);
+  }, { passive: false });
+
+  // 双击恢复原始比例
+  img.addEventListener('dblclick', function () { applyZoom(1); });
+
+  document.getElementById('zoomIn').addEventListener('click', function (e) {
+    e.stopPropagation(); applyZoom(zoom * 1.25);
+  });
+  document.getElementById('zoomOut').addEventListener('click', function (e) {
+    e.stopPropagation(); applyZoom(zoom / 1.25);
+  });
+  document.getElementById('reset').addEventListener('click', function (e) {
+    e.stopPropagation(); applyZoom(1);
+  });
+  document.getElementById('closeBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (api && api.close) api.close();
+  });
+})();
+</script>
+</body>
+</html>
