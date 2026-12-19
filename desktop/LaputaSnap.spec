@@ -14,7 +14,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['numpy', 'numpy.libs', 'cryptography', 'PIL.AvifImagePlugin', 'PIL._avif'],
     noarchive=False,
     optimize=0,
 )

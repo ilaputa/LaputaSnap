@@ -5,11 +5,41 @@ def method(self, params=None) 形态，内部从 params 取字段。
 """
 from __future__ import annotations
 
+import json as _json
+import re as _re
+import urllib.error as _urllib_error
+import urllib.request as _urllib_request
 from typing import Any
 
 from . import capture, config, i18n, input_sys, ocr, output, paths
 
-VERSION = "2.1.8"
+VERSION = "2.3.0"
+# 更新源：GitHub 最新 release。tag 形如 v2.3.0。
+UPDATE_API = "https://api.github.com/repos/ilaputa/LaputaSnap/releases/latest"
+UPDATE_PAGE = "https://github.com/ilaputa/LaputaSnap/releases/latest"
+
+
+def _parse_ver(tag: str) -> tuple[int, ...]:
+    """把 v2.3.0 / 2.3.0-beta 之类解析成可比较的整数元组。"""
+    nums = _re.findall(r"\d+", tag or "")
+    return tuple(int(n) for n in nums[:3]) if nums else (0,)
+
+
+def _fetch_latest_release() -> dict[str, Any]:
+    """同步请求 GitHub 最新 release（短超时），返回 {tag, name, url, html_url, body}。"""
+    req = _urllib_request.Request(
+        UPDATE_API,
+        headers={"Accept": "application/vnd.github+json",
+                 "User-Agent": "LaputaSnap-UpdateChecker"},
+    )
+    with _urllib_request.urlopen(req, timeout=6) as resp:
+        data = _json.loads(resp.read().decode("utf-8", "replace"))
+    return {
+        "tag": data.get("tag_name") or "",
+        "name": data.get("name") or "",
+        "html_url": data.get("html_url") or UPDATE_PAGE,
+        "published_at": data.get("published_at") or "",
+    }
 
 
 class Api:
@@ -59,8 +89,38 @@ class Api:
         return VERSION
 
     def check_update(self, params=None) -> dict[str, Any]:
-        return {"available": False, "configured": False,
-                "message": i18n.t("更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。")}
+        """从 GitHub Releases 拉取最新版本并与本地比对。失败时给出可理解的提示，不抛异常。"""
+        channel = str((params or {}).get("channel") or "stable").lower()
+        try:
+            latest = _fetch_latest_release()
+            tag = latest["tag"]
+            if not tag:
+                raise ValueError("empty tag")
+            latest_v = _parse_ver(tag)
+            local_v = _parse_ver(VERSION)
+            available = latest_v > local_v
+            if available:
+                msg = i18n.t(f"发现新版本 {tag}，当前 {VERSION}。可前往 GitHub 下载更新。")
+            else:
+                msg = i18n.t(f"已是最新版本 {VERSION}。")
+            return {
+                "available": available,
+                "configured": True,
+                "current": VERSION,
+                "latest": tag,
+                "name": latest["name"],
+                "url": latest["html_url"],
+                "publishedAt": latest["published_at"],
+                "message": msg,
+            }
+        except _urllib_error.HTTPError as e:
+            paths.log(f"检查更新 HTTP 错误: {e.code}")
+            return {"available": False, "configured": True, "error": True,
+                    "message": i18n.t(f"检查更新失败：服务器返回 {e.code}，请稍后重试。")}
+        except Exception as e:
+            paths.log(f"检查更新失败: {e}")
+            return {"available": False, "configured": True, "error": True,
+                    "message": i18n.t("检查更新失败：无法连接网络，请检查网络后重试。")}
 
     def set_startup(self, params=None) -> bool:
         return input_sys.set_startup(bool((params or {}).get("enabled", False)))

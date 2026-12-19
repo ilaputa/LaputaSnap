@@ -531,8 +531,28 @@ class App:
 
             if mode == "region":
                 self._park_offscreen()
-                paths.log("启动桌面区域选区")
-                self.overlay = region_overlay.RegionOverlay(self.on_region_selected)
+                # 区外遮罩与编辑器层共用配置 screenshot.maskOpacity / showMask，
+                # 两处亮度一致、切换不跳。默认 maskOpacity=61% ≈ 156/255。
+                dim_alpha, show_mask, accent = 156, True, "#2563EB"
+                try:
+                    cfg = config.get_json()
+                    sc = (cfg.get("screenshot") or {})
+                    pct = max(0, min(100, int(sc.get("maskOpacity", 61) or 0)))
+                    dim_alpha = round(pct * 255 / 100)
+                    show_mask = sc.get("showMask", True) is not False
+                    ac = str((cfg.get("interface") or {}).get("accentColor") or "")
+                    if len(ac) == 7 and ac.startswith("#"):
+                        try:
+                            int(ac[1:], 16)
+                            accent = ac
+                        except ValueError:
+                            pass
+                except Exception:
+                    pass
+                paths.log(f"启动桌面区域选区 (遮罩 {dim_alpha}/255, 显示={show_mask}, 强调色={accent})")
+                self.overlay = region_overlay.RegionOverlay(
+                    self.on_region_selected, dim_alpha=dim_alpha, show_mask=show_mask,
+                    accent=accent)
                 self.overlay.start()
                 return
 

@@ -38,6 +38,7 @@
       --toolbar-active-text: #1d4ed8;
       --divider-color: #e2e8f0;
       --accent-blue: #2563eb;
+      --ls-accent: #2563EB; /* 主题强调色：由设置 interface.accentColor 驱动，F1 选区框/编辑器框/设置品牌色共用 */
     }
 
     .theme-dark {
@@ -246,6 +247,24 @@
       box-shadow: 0 0 0 2px var(--toolbar-bg), 0 0 0 3.5px #2563eb;
     }
 
+    /* 主题强调色选择器（设置中心，独立于标注色板） */
+    .accent-picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .accent-dots { display: flex; align-items: center; gap: 9px; }
+    .accent-dot {
+      width: 20px; height: 20px; border-radius: 9999px; border: 2px solid transparent;
+      cursor: pointer; padding: 0; transition: transform 0.12s ease;
+    }
+    .accent-dot:hover { transform: scale(1.15); }
+    .accent-custom {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      color: var(--settings-text, #475569); cursor: pointer;
+      padding-left: 10px; border-left: 1px solid var(--settings-border, #e2e8f0);
+    }
+    .accent-custom input[type=color] {
+      width: 30px; height: 24px; padding: 1px; border: 1px solid var(--settings-border, #e2e8f0);
+      border-radius: 5px; background: transparent; cursor: pointer;
+    }
+
     /* 贴图 Pin 浮窗效果 */
     .pinned-preview {
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 2px #2563eb;
@@ -254,7 +273,7 @@
        LaputaSnap 设置中心样式（增量追加，全部 settings- 前缀，避免污染原有工具栏/画布）
        ========================================================================= */
     .settings-panel {
-      --settings-brand: #2563EB;
+      --settings-brand: var(--ls-accent, #2563EB);
       --settings-brand-soft: #EFF6FF;
       --settings-bg: #F7F8FA;
       --settings-card: #FFFFFF;
@@ -728,7 +747,7 @@
   </div>
 
   <!-- 选区容器（明亮窗口 + 标注画布 + 8个缩放手柄） -->
-  <div id="selectionBox" class="fixed z-20 border-[1.5px] border-blue-500 shadow-[0_0_0_1px_rgba(255,255,255,0.4)]">
+  <div id="selectionBox" class="fixed z-20 shadow-[0_0_0_1px_rgba(255,255,255,0.4)]" style="border:1.5px solid var(--ls-accent,#2563EB)">
     <!-- 选区尺寸与提示胶囊标签 -->
     <div id="dimensionBadge" class="absolute -top-7 left-0 flex items-center gap-2 px-2 py-0.5 rounded bg-slate-900/90 text-white text-[11px] mono border border-slate-700/80 shadow">
       <span id="sizeText">820 × 470 px</span>
@@ -1036,7 +1055,7 @@
       <!-- 固定状态栏 -->
       <div class="settings-statusbar" style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--settings-line);background:var(--settings-card);font-size:11px;color:var(--settings-muted);">
         <span id="settingsSaveStatus">● 设置已保存</span>
-        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v2.1.8</span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v2.3.0</span></span>
       </div>
 
       <!-- 二次确认弹窗 -->
@@ -3137,7 +3156,7 @@
 
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'laputasnap.settings.v1';
-      const APP_VERSION = 'v2.1.8';
+      const APP_VERSION = 'v2.3.0';
 
       // ---------- 8.1 默认配置（八分类，逐项对齐开发提示词） ----------
       function defaultSettings() {
@@ -3151,7 +3170,7 @@
             showHints: true
           },
           interface: {
-            language: 'auto', theme: 'system', uiScale: 100, toolbarSize: 'standard',
+            language: 'auto', theme: 'system', accentColor: '#2563EB', uiScale: 100, toolbarSize: 'standard',
             showToolNames: false, showHoverTips: true, showToolHints: true, rememberWindowPos: true,
             toolbarTheme: 'auto', toolbarDisplay: 'icon', autoHideSubToolbar: false,
             rememberToolbarPos: true, toolbarIconSize: 'medium', toolbarAlign: 'auto',
@@ -3164,7 +3183,7 @@
           },
           screenshot: {
             mode: 'region', delay: 0, showCursor: true, multiMonitor: 'all',
-            keepSelection: true, showSize: true, showMask: true, maskOpacity: 50,
+            keepSelection: true, showSize: true, showMask: true, maskOpacity: 61,
             aspectRatio: 'free', showMagnifier: true, showPixelHint: true,
             ocrEnabled: true, ocrAutoRecognize: false, ocrLanguage: 'mixed', ocrAutoCopy: false
           },
@@ -3280,6 +3299,7 @@
         i.mosaicStrength = Math.min(24, Math.max(4, Number(i.mosaicStrength) || 10));
         i.mosaicStyle = ['pixel', 'blur', 'solid'].includes(i.mosaicStyle) ? i.mosaicStyle : 'pixel';
         if (!/^#[0-9a-fA-F]{6}$/.test(String(i.mosaicColor || ''))) i.mosaicColor = '#0F172A';
+        if (!/^#[0-9a-fA-F]{6}$/.test(String(i.accentColor || ''))) i.accentColor = '#2563EB';
         i.stepStart = Math.max(1, Number(i.stepStart) || 1);
         sc.maskOpacity = Math.min(100, Math.max(0, Number(sc.maskOpacity) || 0));
         p.defaultOpacity = Math.min(100, Math.max(30, Number(p.defaultOpacity) || 100));
@@ -3304,6 +3324,42 @@
       let settingsPanelOpen = false;
       // 截图期间临时隐藏设置面板（F1 后进入标注层），截图结束后回到原分类页
       let panelHiddenForCapture = false;
+
+      // 截图区域外遮罩：透明度与开关实时生效。
+      // 编辑器层用 CSS 变量驱动；选区层（F1 自动识别）由原生层读同一份配置值，
+      // 两处共用 settings.screenshot.maskOpacity，保证亮度一致、切换不跳。
+      function applyMaskSettings() {
+        try {
+          const sc = settings.screenshot || {};
+          const opacity = Math.min(100, Math.max(0, Number(sc.maskOpacity) || 0)) / 100;
+          document.documentElement.style.setProperty('--ls-mask-opacity', String(opacity));
+          document.documentElement.classList.toggle('ls-mask-off', sc.showMask === false);
+        } catch (e) { console.warn('[Settings] applyMaskSettings:', e); }
+      }
+
+      // 主题强调色：写到根 CSS 变量，编辑器选区框 / 截图框 / 设置品牌色共用。
+      // 标注绘制色（画笔/气泡/序号）不受影响，避免污染标注内容本身。
+      // F1 原生选区层由 Python 侧读同一份 interface.accentColor 配置。
+      function hexToRgb(hex) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+        if (!m) return null;
+        const n = parseInt(m[1], 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function applyAccentColor() {
+        try {
+          const c = (settings.interface && settings.interface.accentColor) || '#2563EB';
+          const rgb = hexToRgb(c);
+          if (!rgb) return;
+          const root = document.documentElement;
+          root.style.setProperty('--ls-accent', c);
+          // 浅色衍生：与白底按 12% 混合，用于激活态淡背景
+          const soft = rgb.map(v => Math.round(v * 0.12 + 255 * 0.88));
+          root.style.setProperty('--ls-accent-soft', `rgb(${soft[0]},${soft[1]},${soft[2]})`);
+          const panel = document.getElementById('settingsPanel');
+          if (panel) panel.style.setProperty('--settings-brand-soft', `rgb(${soft[0]},${soft[1]},${soft[2]})`);
+        } catch (e) { console.warn('[Settings] applyAccentColor:', e); }
+      }
 
       function applyToTools() {
         applyingSettings = true;
@@ -3333,6 +3389,8 @@
           if (typeof updateStepCounterUI === 'function') updateStepCounterUI();
           if (typeof renderCanvas === 'function') renderCanvas();
           applyTheme();
+          applyMaskSettings();
+          applyAccentColor();
           document.body.classList.toggle('theme-dark', resolveToolbarDark());
           const sw = document.getElementById('settingsWindow');
           if (sw) sw.style.zoom = String(settings.interface.uiScale / 100);
@@ -3543,6 +3601,22 @@
         const v = getByPath(settings, path);
         return `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">${label}</div><div class="settings-row-help">${help || ''}</div></div><div class="settings-row-control"><input type="color" class="settings-input" data-path="${path}" data-type="color" value="${esc(v)}"><span class="settings-range-value">${esc(v)}</span></div></div>`;
       }
+      // 主题强调色：预设色板 + 自定义取色；与 F1 选区框、编辑器框联动。
+      function rowAccent(path, label, help) {
+        const v = String(getByPath(settings, path) || '#2563EB');
+        const presets = [
+          ['#2563EB', '品牌蓝'], ['#0EA5E9', '天青'], ['#10B981', '翡翠绿'],
+          ['#F59E0B', '琥珀'], ['#EF4444', '朱红'], ['#8B5CF6', '紫罗兰'],
+          ['#EC4899', '品红'], ['#0F172A', '深炭']
+        ];
+        const dots = presets.map(p =>
+          `<button type="button" class="accent-dot" data-accent="${p[0]}" title="${p[1]}" style="background:${p[0]}${p[0].toLowerCase() === v.toLowerCase() ? ';box-shadow:0 0 0 2px var(--settings-card),0 0 0 4px ' + p[0] : ''}"></button>`
+        ).join('');
+        return `<div class="settings-row settings-row-full"><div class="settings-row-info"><div class="settings-row-label">${label}</div><div class="settings-row-help">${help || ''}</div></div>` +
+          `<div class="accent-picker"><div class="accent-dots">${dots}</div>` +
+          `<label class="accent-custom">自定义 <input type="color" data-path="${path}" data-type="color" value="${esc(v)}"></label>` +
+          `<span class="settings-range-value" data-value-for="${path}">${esc(v)}</span></div></div>`;
+      }
       function rowInput(path, label, help, opts = {}) {
         const v = getByPath(settings, path);
         return `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">${label}</div><div class="settings-row-help">${help || ''}</div></div><div class="settings-row-control"><input class="settings-input" type="text" data-path="${path}" data-type="text" value="${esc(v)}" ${opts.readonly ? 'readonly' : ''} style="${opts.wide ? 'min-width:340px' : ''}"></div></div>`;
@@ -3584,7 +3658,8 @@
           rowSelect('interface.language', '界面语言', '切换后立即生效，重启后保持。',
             UI_LANGS.map(x => ({ value: x.value, label: x.label, ignore: x.value !== 'auto' })))
         ) + group('主题',
-          rowSelect('interface.theme', '主题', '切换后立即生效，覆盖主窗口、工具栏与设置中心。', opt([['light','浅色'],['dark','深色'],['system','跟随系统']]))
+          rowSelect('interface.theme', '主题', '切换后立即生效，覆盖主窗口、工具栏与设置中心。', opt([['light','浅色'],['dark','深色'],['system','跟随系统']])) +
+          rowAccent('interface.accentColor', '强调色', '选区框、截图框、托盘与设置界面统一使用；立即生效。')
         ) + group('界面显示',
           rowRange('interface.uiScale', '界面缩放', '同步调整设置窗口、文字、导航及工具栏。', 80, 125, 5, '%') +
           rowSelect('interface.toolbarSize', '工具栏尺寸', '', opt([['compact','紧凑'],['standard','标准'],['loose','宽松']])) +
@@ -3724,7 +3799,7 @@
           rowSelect('update.channel', '更新渠道', '', opt([['stable','稳定版'],['beta','测试版']]))
         ) + group('当前版本',
           `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">版本信息</div><div class="settings-row-help" id="updateStatusLine">当前版本 ${APP_VERSION} · 渠道：稳定版</div></div><div class="settings-row-control"><button class="settings-btn primary" onclick="SettingsUI.checkUpdate()">立即检查更新</button></div></div>` +
-          `<div class="settings-row settings-row-full"><div class="settings-hint-box" id="updateResultBox">更新服务尚未配置。未接入真实更新服务前，不会显示任何版本检查结果。</div></div>`
+          `<div class="settings-row settings-row-full"><div class="settings-hint-box" id="updateResultBox">点击「立即检查更新」从 GitHub 获取最新版本。</div></div>`
         );
       }
 
@@ -3740,7 +3815,7 @@
         ) + group('操作',
           rowButton('检查更新', '', '检查更新', 'SettingsUI.checkUpdate()') +
           rowButton('访问官方网站', '通过外部浏览器打开。', '访问官网', 'SettingsUI.openSiteDirect()') +
-          rowButton('用户反馈', '反馈渠道尚未配置。', '用户反馈', 'SettingsUI.feedback()')
+          rowButton('用户反馈', '在 GitHub Issues 提交问题与建议。', '用户反馈', 'SettingsUI.feedback()')
         ) + `<div class="settings-about-copyright">版权所有 © 2026 Laputa。保留所有权利。<br>tools.laputa.icu/snap/</div>`;
       }
 
@@ -3830,6 +3905,33 @@
             if (sib) sib.textContent = el.value;
           });
           else if (type === 'text') el.addEventListener('input', () => updateSetting(path, el.value));
+        });
+        // 主题强调色预设圆点：点击即应用并刷新选中态 / 取色器 / 数值
+        root.querySelectorAll('.accent-dot').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.dataset.accent;
+            const path = 'interface.accentColor';
+            updateSetting(path, c);
+            const picker = root.querySelector('.accent-custom input[type=color]');
+            if (picker) picker.value = c;
+            const val = root.querySelector(`[data-value-for="${path}"]`);
+            if (val) val.textContent = c;
+            root.querySelectorAll('.accent-dot').forEach(b => {
+              b.style.boxShadow = (b.dataset.accent || '').toLowerCase() === c.toLowerCase()
+                ? `0 0 0 2px var(--settings-card),0 0 0 4px ${b.dataset.accent}` : '';
+            });
+          });
+        });
+        // 自定义取色时同步数值显示（color 的 data-path 事件已刷新 applyToTools）
+        root.querySelectorAll('.accent-custom input[type=color]').forEach(el => {
+          el.addEventListener('input', () => {
+            const val = root.querySelector(`[data-value-for="${el.dataset.path}"]`);
+            if (val) val.textContent = el.value;
+            root.querySelectorAll('.accent-dot').forEach(b => {
+              b.style.boxShadow = (b.dataset.accent || '').toLowerCase() === el.value.toLowerCase()
+                ? `0 0 0 2px var(--settings-card),0 0 0 4px ${b.dataset.accent}` : '';
+            });
+          });
         });
         // 为滑块补 unit 标记
         root.querySelectorAll('.settings-range').forEach(el => {
@@ -3936,14 +4038,45 @@
           updateSetting('output.filenameTemplate', tpl);
           renderView('output');
         },
-        checkUpdate() {
+        async checkUpdate() {
           const box = document.getElementById('updateResultBox');
-          if (box) box.textContent = '更新服务尚未配置。未接入真实更新服务前，不会显示任何版本检查结果。';
-          showToast('更新服务尚未配置');
+          if (box) box.textContent = '正在检查更新……';
+          let r;
+          try {
+            const ch = (window.LaputaSnapSettings && window.LaputaSnapSettings.getSettings() &&
+              window.LaputaSnapSettings.getSettings().update && window.LaputaSnapSettings.getSettings().update.channel) || 'stable';
+            r = await window.LaputaSnapNative.checkUpdate(ch);
+          } catch (e) {
+            if (box) box.textContent = '检查更新失败：无法调用更新服务。';
+            showToast('检查更新失败');
+            return;
+          }
+          if (!r || r.error) {
+            if (box) box.textContent = (r && r.message) || '检查更新失败，请稍后重试。';
+            showToast('检查更新失败');
+            return;
+          }
+          const msg = r.message || '';
+          if (r.available && r.url) {
+            if (box) {
+              box.innerHTML = '';
+              const t = document.createElement('div'); t.textContent = msg; box.appendChild(t);
+              const a = document.createElement('a');
+              a.href = '#'; a.className = 'settings-about-link';
+              a.style.cssText = 'display:inline-block;margin-top:6px;';
+              a.textContent = '前往下载更新 ↗';
+              a.onclick = (ev) => { ev.preventDefault(); bridge.openExternal(r.url); };
+              box.appendChild(a);
+            }
+            showToast('发现新版本');
+          } else {
+            if (box) box.textContent = msg;
+            showToast(msg);
+          }
         },
         openSite(e) { if (e) e.preventDefault(); bridge.openExternal('https://tools.laputa.icu/snap/'); },
         openSiteDirect() { bridge.openExternal('https://tools.laputa.icu/snap/'); },
-        feedback() { showToast('用户反馈渠道尚未配置'); },
+        feedback() { bridge.openExternal('https://github.com/ilaputa/LaputaSnap/issues'); },
         toastEditKeysDefault() { showToast('编辑快捷键沿用现有实现，无需恢复'); },
         startHotkey(key) {
           const btn = document.querySelector(`[data-hotkey="${key}"]`);
@@ -4164,10 +4297,11 @@
             // 框选完成后（编辑层）：选区外继续压暗（与选区阶段压暗程度一致，切换不跳亮度），
             // 选区保持原亮度，和微信/QQ 截图一致的「就地标注」观感
             'html.ls-capture #overlayLayer{display:block !important;z-index:2 !important;pointer-events:none !important;}' +
-            'html.ls-capture #maskTop,html.ls-capture #maskBottom,html.ls-capture #maskLeft,html.ls-capture #maskRight{display:block !important;background:rgba(0,0,0,0.61) !important;}' +
+            'html.ls-capture #maskTop,html.ls-capture #maskBottom,html.ls-capture #maskLeft,html.ls-capture #maskRight{display:block !important;background:rgba(0,0,0,var(--ls-mask-opacity,0.61)) !important;}' +
+            'html.ls-capture.ls-mask-off #maskTop,html.ls-capture.ls-mask-off #maskBottom,html.ls-capture.ls-mask-off #maskLeft,html.ls-capture.ls-mask-off #maskRight{display:none !important;}' +
             'html.ls-capture #desktopCaptureHost{z-index:1 !important;}' +
             // 调整选区尺寸时不出现阴影
-            'html.ls-capture #selectionBox{box-shadow:none !important;border-color:#3b82f6 !important;}' +
+            'html.ls-capture #selectionBox{box-shadow:none !important;border-color:var(--ls-accent,#3b82f6) !important;}' +
             'html.ls-capture .crop-handle{box-shadow:none !important;}' +
             'html.ls-capture #dimensionBadge{box-shadow:none !important;}';
           document.head.appendChild(st);

@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| v2.1.8 (current) | ✅ |
+| v2.3.0 (current) | ✅ |
 | Older releases | ❌ |
 
 ## Reporting a vulnerability

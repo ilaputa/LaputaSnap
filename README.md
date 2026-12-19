@@ -14,7 +14,7 @@ global hotkey, drag a region (or let it detect windows and web-page blocks),
 then annotate, pixelate, pin to screen, save or copy — without uploading
 anything.
 
-Current version: **v2.1.8**, built with Python + pywebview (Edge WebView2),
+Current version: **v2.3.0**, built with Python + pywebview (Edge WebView2),
 packaged and tested on Windows x64.
 
 ---
@@ -28,7 +28,7 @@ packaged and tested on Windows x64.
 | **Output** | PNG / JPG / WebP, clipboard as PNG, filename templates `{prefix} {time} {date}`, automatic `(1)(2)(3)` collision suffixes, date folders, export preview, auto-copy / open folder after export, original resolution |
 | **Pin to screen** | Independent always-on-top borderless layered windows, drag, wheel zoom, double-click to restore 100%, multiple pins, border / shadow / position memory, close confirmation |
 | **Settings** | Eight sections — General, Interface, Screenshot, Pin, Output, Control, Update, About; applied instantly and persisted |
-| **Language & theme** | 16 interface languages with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars |
+| **Language & theme** | 16 interface languages with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars, theme accent colour (8 presets + custom picker) synced across the editor, screenshot box and F1 selection box |
 | **OS integration** | System tray, minimize-to-tray on close, launch at startup, customizable global hotkeys with conflict detection, recent capture history |
 
 Default global hotkeys:
@@ -121,8 +121,9 @@ LaputaSnap/
 ## ⚠️ Known Limitations
 
 - **Windows x64 only** (depends on WebView2 and Win32 layered windows).
-- **OCR** and **online update** are not connected to a real engine/service; the
-  UI clearly says "not configured" and never returns fake results.
+- **OCR** is still not bundled; the UI clearly says "not configured" and never
+  returns fake results. The **update checker** now reads the latest GitHub
+  Release and links to the download page.
 - On a few machines, an incompatible pywebview WebView2 SDK / Runtime pair may
   occasionally report "JS bridge not ready, capture cancelled". Restarting the
   app or repairing the Microsoft Edge WebView2 Runtime resolves it.

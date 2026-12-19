@@ -1,4 +1,4 @@
-# LaputaSnap User Guide (v2.1.8)
+# LaputaSnap User Guide (v2.3.0)
 
 > [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/snap/)
 

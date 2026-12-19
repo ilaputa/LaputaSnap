@@ -678,6 +678,20 @@ def _rect_area(r) -> int:
     return max(0, r[2] - r[0]) * max(0, r[3] - r[1])
 
 
+def _hex_to_colorref(hex_color: str | None, default: int = ACCENT) -> int:
+    """#RRGGBB -> Win32 COLORREF(0x00BBGGRR)，随主题强调色联动 F1 选区框。"""
+    if not hex_color:
+        return default
+    s = str(hex_color).strip().lstrip("#")
+    if len(s) != 6:
+        return default
+    try:
+        r, g, b = int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+    except ValueError:
+        return default
+    return (b << 16) | (g << 8) | r
+
+
 def _rect_close(a, b, tol: int = 6) -> bool:
     """两个识别矩形是否可视为同一个（边界容差）。
 
@@ -982,6 +996,11 @@ class _State:
         # 压暗用的 1x1 半透明黑位图
         self.dim_dc: Any = None
         self.dim_bmp: Any = None
+        # 区外压暗程度（0-255，来自配置 screenshot.maskOpacity）与开关
+        self.dim_alpha: int = DIM_ALPHA
+        self.show_mask: bool = True
+        # 选区框颜色（COLORREF，来自配置 interface.accentColor）
+        self.accent: int = ACCENT
         # 鼠标位置（局部坐标）与取色放大镜
         self.frame_img = None
         self.cursor: tuple[int, int] | None = None
@@ -1006,10 +1025,18 @@ class _State:
 class RegionOverlay:
     """整屏冻结画面上的拖拽选区，独立 GUI 线程运行，不阻塞 webview 主线程。"""
 
-    def __init__(self, on_complete: Callable[[dict[str, int] | None, dict | None], None]):
+    def __init__(self, on_complete: Callable[[dict[str, int] | None, dict | None], None],
+                 dim_alpha: int | None = None, show_mask: bool = True,
+                 accent: str | None = None):
         # 回调签名: on_complete(rect | None, frame | None)
         # frame = {png_base64,width,height,offset_x,offset_y,full_png_base64,full_width,full_height}
+        # dim_alpha: 区外压暗程度 0-255（来自配置 screenshot.maskOpacity 换算），None 用默认
+        # show_mask: 是否显示区外遮罩（来自配置 screenshot.showMask）
+        # accent: 选区框颜色 #RRGGBB（来自配置 interface.accentColor），None 用默认蓝
         self._on_complete = on_complete
+        self._dim_alpha = DIM_ALPHA if dim_alpha is None else max(0, min(255, int(dim_alpha)))
+        self._show_mask = bool(show_mask)
+        self._accent = _hex_to_colorref(accent)
         self._lock = threading.Lock()
         self._state: _State | None = None
         self._alive = False
@@ -1077,6 +1104,9 @@ class RegionOverlay:
             vw, vh = img.size
 
             st = _State(vx, vy, vw, vh)
+            st.dim_alpha = self._dim_alpha
+            st.show_mask = self._show_mask
+            st.accent = self._accent
             st.frame_img = img
             self._state = st
             orig = bgra or _img_to_bgrx(img)
@@ -1364,8 +1394,8 @@ class RegionOverlay:
                     gdi32.DeleteDC(ddc)
                 return None
             gdi32.SelectObject(ddc, bmp)
-            # 预乘 alpha：黑色 RGB=0，A=DIM_ALPHA
-            px = (ctypes.c_ubyte * 4)(0, 0, 0, DIM_ALPHA)
+            # 预乘 alpha：黑色 RGB=0，A=配置的 dim_alpha（默认 DIM_ALPHA）
+            px = (ctypes.c_ubyte * 4)(0, 0, 0, st.dim_alpha)
             ctypes.memmove(bits, px, 4)
             st.dim_dc = ddc
             st.dim_bmp = bmp
@@ -1381,6 +1411,8 @@ class RegionOverlay:
 
     def _dim_outside(self, hdc, st: _State, rect: tuple[int, int, int, int]) -> None:
         """把 rect 以外的区域压暗，突出选区 / 识别到的窗口。"""
+        if not st.show_mask or st.dim_alpha <= 0:
+            return
         dim_dc = self._ensure_dim(st, hdc)
         if dim_dc is None:
             return
@@ -1779,25 +1811,24 @@ class RegionOverlay:
 
             sel = st.selection
             hover = _eff_hover(st)
-            # 压暗范围固定为「顶层窗口矩形」，不跟随子控件 / UIA 细化结果。
-            # 浏览器（Chrome_WidgetWin）子窗口与网页块都很多，鼠标移动时
-            # hover_rect / uia_rect 会频繁变化；只要压暗跟着变，整屏亮度就反复
-            # 跳变 —— 这正是「只在浏览器里闪屏」的根因。精确识别仍由下面的
-            # 橙色边框 + 尺寸标签表达，单击也仍锁定 _eff_hover 的结果。
-            dim_rect = sel
+            # 压暗范围跟随蓝色识别框（hover = _eff_hover），实现「框内正常亮度、
+            # 框外压暗」，识别区一眼突出。拖拽时则跟随拖拽框 sel。
+            # 防闪：hover 的上游已有多层去抖——窗口层 hover_rect 用 6px 容差、
+            # UIA 层 uia_rect 用「光标停稳 60ms + 连续两次一致 + 4px 迟滞」，
+            # 且压暗与蓝色边框共用同一个矩形，边界始终同步、不会错位横跳。
+            # 仅当识别完全落空时退回顶层窗口矩形，避免整屏忽明忽暗。
+            dim_rect = sel if sel is not None else hover
             if dim_rect is None and st.top_rect is not None:
                 l, t, r, b = st.top_rect
                 dim_rect = (max(0, l - st.origin_x), max(0, t - st.origin_y),
                             min(st.vw, r - st.origin_x), min(st.vh, b - st.origin_y))
-            if dim_rect is None:
-                dim_rect = st.hover_rect
             if dim_rect is not None:
                 self._dim_outside(hdc, st, dim_rect)
 
             if sel and st.orig_buf is not None and st.orig_bmi is not None:
                 x1, y1, x2, y2 = sel
                 # 画边框/控制点/尺寸标签
-                pen = gdi32.CreatePen(PS_SOLID, 2, ACCENT)
+                pen = gdi32.CreatePen(PS_SOLID, 2, st.accent)
                 old_pen = gdi32.SelectObject(hdc, pen)
                 old_brush = gdi32.SelectObject(hdc, gdi32.GetStockObject(NULL_BRUSH))
                 gdi32.Rectangle(hdc, x1, y1, x2 + 1, y2 + 1)
@@ -1807,7 +1838,7 @@ class RegionOverlay:
 
                 # 八个白色控制点
                 hb = gdi32.CreateSolidBrush(WHITE)
-                hp = gdi32.CreatePen(PS_SOLID, 1, ACCENT)
+                hp = gdi32.CreatePen(PS_SOLID, 1, st.accent)
                 for hx, hy in [
                     (x1, y1), ((x1 + x2) // 2, y1), (x2, y1),
                     (x2, (y1 + y2) // 2), (x2, y2),
@@ -1830,9 +1861,9 @@ class RegionOverlay:
                 ly = min(ly, vh - 24)
                 self._draw_badge(hdc, label, lx, ly)
             elif hover is not None:
-                # 自动识别到的窗口：高亮边框 + 尺寸标签（单击可直接截取该窗口，拖动则自由框选）
+                # 自动识别到的窗口/元素：蓝色高亮边框 + 尺寸标签（单击可直接截取该区域，拖动则自由框选）
                 x1, y1, x2, y2 = hover
-                pen = gdi32.CreatePen(PS_SOLID, 2, ACCENT)
+                pen = gdi32.CreatePen(PS_SOLID, 2, st.accent)
                 old_pen = gdi32.SelectObject(hdc, pen)
                 old_brush = gdi32.SelectObject(hdc, gdi32.GetStockObject(NULL_BRUSH))
                 gdi32.Rectangle(hdc, x1, y1, x2 + 1, y2 + 1)

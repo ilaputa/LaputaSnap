@@ -19,7 +19,18 @@ RELEASE = ROOT / "release"
 
 # 版本号：产物文件名带版本号，且与旧版本共存（不删除任何历史产物）
 import time
-VERSION = "2.1.8"
+VERSION = "2.3.0"
+
+# 体积精简：以下模块不会被代码在运行时静态/动态加载（已用 import 隔离验证），
+# 但会被 PyInstaller 的依赖分析顺带收进来，合计约 43 MB。显式排除以缩小产物。
+#   numpy / numpy.libs  ~26 MB  （mss 声明了可选依赖，实际截图不调用）
+#   cryptography       ~15 MB  （pywebview 声明依赖，winforms 后端用不到）
+#   PIL.AvifImagePlugin / PIL._avif ~7.5 MB（截图只存 PNG/JPG，不用 AVIF）
+EXCLUDE_MODULES = [
+    "numpy", "numpy.libs",
+    "cryptography",
+    "PIL.AvifImagePlugin", "PIL._avif",
+]
 
 
 def run(cmd: list[str]) -> int:
@@ -77,6 +88,18 @@ def main() -> int:
         "--hidden-import", "webview.platforms.winforms",
         "--hidden-import", "clr",
         "--collect-data", "webview",
+    ]
+    # 逐个加入排除项
+    for mod in EXCLUDE_MODULES:
+        cmd.extend(["--exclude-module", mod])
+    # UPX 压缩（可选）：仅当系统装了 upx 才启用，找不到就跳过，不影响打包
+    upx = shutil.which("upx")
+    if upx:
+        cmd.extend(["--upx-dir", str(Path(upx).parent)])
+        print("检测到 UPX，启用压缩:", upx, flush=True)
+    else:
+        print("未检测到 UPX，跳过二进制压缩（排除冗余模块仍可显著瘦身）", flush=True)
+    cmd += [
         "--icon", str(ROOT / "src-tauri" / "icons" / "icon.ico"),
         str(DESKTOP / "run.py"),
     ]

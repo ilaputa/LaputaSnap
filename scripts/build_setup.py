@@ -16,7 +16,7 @@ SPEC = INSTALLER / "LaputaSnap-Setup-x64.spec"
 
 # 版本号：产物文件名带版本号，与旧版本共存（不删除任何历史产物）
 import time
-VERSION = "2.1.8"
+VERSION = "2.3.0"
 
 def resolve_payload() -> Path:
     """优先用 build_python.py 记录的带版本号产物，回退到旧固定名。"""
