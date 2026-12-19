@@ -13,7 +13,7 @@ from typing import Any
 
 from . import capture, config, i18n, input_sys, ocr, output, paths
 
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 # 更新源：GitHub 最新 release。tag 形如 v2.3.0。
 UPDATE_API = "https://api.github.com/repos/ilaputa/LaputaSnap/releases/latest"
 UPDATE_PAGE = "https://github.com/ilaputa/LaputaSnap/releases/latest"

@@ -40,7 +40,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "New version {tag} available (current: {ver}). Visit GitHub to download the update.",
   "已是最新版本 {ver}。": "You are on the latest version {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Update check failed: the server returned {code}. Please try again later.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Update check failed: cannot reach the network. Check your connection and try again."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Update check failed: cannot reach the network. Check your connection and try again.",
+  "开机自动启动": "Launch at startup"
  },
  "ja-JP": {
   "区域截图 (F1)": "範囲スクリーンショット (F1)",
@@ -83,7 +84,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "新しいバージョン {tag} が見つかりました（現在 {ver}）。GitHub から更新をダウンロードできます。",
   "已是最新版本 {ver}。": "最新バージョン {ver} です。",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "更新確認に失敗しました：サーバーが {code} を返しました。しばらくしてから再試行してください。",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "更新確認に失敗しました：ネットワークに接続できません。接続を確認して再試行してください。"
+  "检查更新失败：无法连接网络，请检查网络后重试。": "更新確認に失敗しました：ネットワークに接続できません。接続を確認して再試行してください。",
+  "开机自动启动": "起動時に自動実行"
  },
  "ko-KR": {
   "区域截图 (F1)": "범위 스크린샷 (F1)",
@@ -126,7 +128,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "새 버전 {tag}이(가) 있습니다(현재 {ver}). GitHub에서 업데이트를 다운로드할 수 있습니다.",
   "已是最新版本 {ver}。": "최신 버전 {ver}입니다.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "업데이트 확인 실패: 서버가 {code}을(를) 반환했습니다. 잠시 후 다시 시도하세요.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "업데이트 확인 실패: 네트워크에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "업데이트 확인 실패: 네트워크에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
+  "开机自动启动": "시작 시 자동 실행"
  },
  "de-DE": {
   "区域截图 (F1)": "Bereichs-Screenshot (F1)",
@@ -169,7 +172,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Neue Version {tag} verfügbar (aktuell: {ver}). Laden Sie das Update von GitHub herunter.",
   "已是最新版本 {ver}。": "Sie verwenden die neueste Version {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Update-Prüfung fehlgeschlagen: Server meldet {code}. Bitte versuchen Sie es später erneut.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Update-Prüfung fehlgeschlagen: keine Netzwerkverbindung. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Update-Prüfung fehlgeschlagen: keine Netzwerkverbindung. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "开机自动启动": "Automatisch beim Systemstart ausführen"
  },
  "fr-FR": {
   "区域截图 (F1)": "Capture de zone (F1)",
@@ -212,7 +216,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nouvelle version {tag} disponible (actuelle : {ver}). Téléchargez la mise à jour depuis GitHub.",
   "已是最新版本 {ver}。": "Vous utilisez déjà la dernière version {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Échec de la recherche de mise à jour : le serveur a renvoyé {code}. Réessayez plus tard.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Échec de la recherche de mise à jour : impossible de se connecter au réseau. Vérifiez votre connexion et réessayez."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Échec de la recherche de mise à jour : impossible de se connecter au réseau. Vérifiez votre connexion et réessayez.",
+  "开机自动启动": "Démarrer automatiquement avec le système"
  },
  "es-ES": {
   "区域截图 (F1)": "Captura de zona (F1)",
@@ -255,7 +260,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nueva versión {tag} disponible (actual: {ver}). Descarga la actualización desde GitHub.",
   "已是最新版本 {ver}。": "Ya tienes la última versión {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Error al buscar actualizaciones: el servidor devolvió {code}. Inténtalo de nuevo más tarde.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Error al buscar actualizaciones: no hay conexión de red. Comprueba tu conexión e inténtalo de nuevo."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Error al buscar actualizaciones: no hay conexión de red. Comprueba tu conexión e inténtalo de nuevo.",
+  "开机自动启动": "Iniciar automáticamente con el sistema"
  },
  "it-IT": {
   "区域截图 (F1)": "Cattura di area (F1)",
@@ -298,7 +304,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nuova versione {tag} disponibile (attuale: {ver}). Scarica l'aggiornamento da GitHub.",
   "已是最新版本 {ver}。": "Stai utilizzando l'ultima versione {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Controllo aggiornamenti non riuscito: il server ha restituito {code}. Riprova più tardi.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Controllo aggiornamenti non riuscito: nessuna connessione di rete. Controlla la connessione e riprova."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Controllo aggiornamenti non riuscito: nessuna connessione di rete. Controlla la connessione e riprova.",
+  "开机自动启动": "Avvia automaticamente all'avvio del sistema"
  },
  "pt-PT": {
   "区域截图 (F1)": "Captura de área (F1)",
@@ -341,7 +348,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nova versão {tag} disponível (atual: {ver}). Transfira a atualização do GitHub.",
   "已是最新版本 {ver}。": "Está a utilizar a versão mais recente {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Falha ao procurar atualizações: o servidor devolveu {code}. Tente novamente mais tarde.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Falha ao procurar atualizações: sem ligação à rede. Verifique a ligação e tente novamente."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Falha ao procurar atualizações: sem ligação à rede. Verifique a ligação e tente novamente.",
+  "开机自动启动": "Arrancar automaticamente com o sistema"
  },
  "nl-NL": {
   "区域截图 (F1)": "Bereiksscreenshot (F1)",
@@ -384,7 +392,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nieuwe versie {tag} beschikbaar (huidig: {ver}). Download de update via GitHub.",
   "已是最新版本 {ver}。": "U gebruikt de nieuwste versie {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Controleren op updates mislukt: server gaf {code}. Probeer het later opnieuw.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Controleren op updates mislukt: geen netwerkverbinding. Controleer uw verbinding en probeer het opnieuw."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Controleren op updates mislukt: geen netwerkverbinding. Controleer uw verbinding en probeer het opnieuw.",
+  "开机自动启动": "Automatisch starten met Windows"
  },
  "pl-PL": {
   "区域截图 (F1)": "Zrzut obszaru (F1)",
@@ -427,7 +436,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Dostępna nowa wersja {tag} (obecna: {ver}). Pobierz aktualizację z GitHuba.",
   "已是最新版本 {ver}。": "Używasz najnowszej wersji {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Nie udało się sprawdzić aktualizacji: serwer zwrócił {code}. Spróbuj ponownie później.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Nie udało się sprawdzić aktualizacji: brak połączenia sieciowego. Sprawdź połączenie i spróbuj ponownie."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Nie udało się sprawdzić aktualizacji: brak połączenia sieciowego. Sprawdź połączenie i spróbuj ponownie.",
+  "开机自动启动": "Uruchamiaj automatycznie wraz z systemem"
  },
  "ru-RU": {
   "区域截图 (F1)": "Снимок области (F1)",
@@ -470,7 +480,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Доступна новая версия {tag} (текущая: {ver}). Скачайте обновление на GitHub.",
   "已是最新版本 {ver}。": "У вас установлена последняя версия {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Не удалось проверить обновления: сервер вернул {code}. Повторите попытку позже.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Не удалось проверить обновления: нет подключения к сети. Проверьте соединение и повторите попытку."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Не удалось проверить обновления: нет подключения к сети. Проверьте соединение и повторите попытку.",
+  "开机自动启动": "Запускать автоматически при загрузке системы"
  },
  "tr-TR": {
   "区域截图 (F1)": "Alan ekran görüntüsü (F1)",
@@ -513,7 +524,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Yeni sürüm {tag} mevcut (geçerli: {ver}). Güncellemeyi GitHub'dan indirebilirsiniz.",
   "已是最新版本 {ver}。": "En son sürümü kullanıyorsunuz: {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Güncelleme denetimi başarısız: sunucu {code} döndürdü. Lütfen daha sonra tekrar deneyin.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Güncelleme denetimi başarısız: ağ bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Güncelleme denetimi başarısız: ağ bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.",
+  "开机自动启动": "Sistemle birlikte otomatik başlat"
  },
  "vi-VN": {
   "区域截图 (F1)": "Chụp vùng (F1)",
@@ -556,7 +568,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Đã có phiên bản mới {tag} (hiện tại: {ver}). Tải bản cập nhật từ GitHub.",
   "已是最新版本 {ver}。": "Bạn đang dùng phiên bản mới nhất {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Kiểm tra cập nhật thất bại: máy chủ trả về {code}. Vui lòng thử lại sau.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Kiểm tra cập nhật thất bại: không thể kết nối mạng. Kiểm tra kết nối rồi thử lại."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Kiểm tra cập nhật thất bại: không thể kết nối mạng. Kiểm tra kết nối rồi thử lại.",
+  "开机自动启动": "Tự chạy cùng hệ thống"
  },
  "id-ID": {
   "区域截图 (F1)": "Tangkapan area (F1)",
@@ -599,7 +612,8 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Versi baru {tag} tersedia (saat ini: {ver}). Unduh pembaruan dari GitHub.",
   "已是最新版本 {ver}。": "Anda sudah menggunakan versi terbaru {ver}.",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "Gagal memeriksa pembaruan: server mengembalikan {code}. Silakan coba lagi nanti.",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "Gagal memeriksa pembaruan: tidak dapat terhubung ke jaringan. Periksa koneksi Anda lalu coba lagi."
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Gagal memeriksa pembaruan: tidak dapat terhubung ke jaringan. Periksa koneksi Anda lalu coba lagi.",
+  "开机自动启动": "Jalankan otomatis saat sistem mulai"
  },
  "zh-TW": {
   "区域截图 (F1)": "區域截圖 (F1)",
@@ -642,6 +656,7 @@
   "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "發現新版本 {tag}，目前 {ver}。可前往 GitHub 下載更新。",
   "已是最新版本 {ver}。": "已是最新版本 {ver}。",
   "检查更新失败：服务器返回 {code}，请稍后重试。": "檢查更新失敗：伺服器傳回 {code}，請稍後重試。",
-  "检查更新失败：无法连接网络，请检查网络后重试。": "檢查更新失敗：無法連線網路，請檢查網路後重試。"
+  "检查更新失败：无法连接网络，请检查网络后重试。": "檢查更新失敗：無法連線網路，請檢查網路後重試。",
+  "开机自动启动": "開機自動啟動"
  }
 }

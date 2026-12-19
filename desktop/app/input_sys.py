@@ -264,6 +264,16 @@ class TrayManager:
         self._pystray = pystray
         self.icon = pystray.Icon("LaputaSnap", img, "LaputaSnap", self._build_menu())
 
+    def _startup_checked(self, item=None) -> bool:
+        return bool(get_startup().get("enabled"))
+
+    def _toggle_startup(self, icon=None, item=None) -> None:
+        """托盘菜单直接切换开机自启（写 HKCU\\...\\Run 并回读校验）。"""
+        target = not self._startup_checked()
+        ok = set_startup(target)
+        paths.log(f"托盘切换开机自动启动: {target} -> {'成功' if ok else '失败'}")
+        self.refresh_menu()
+
     def _build_menu(self):
         """按当前界面语言生成托盘菜单（切换语言后通过 refresh_menu 重建）。"""
         pystray = self._pystray
@@ -275,6 +285,8 @@ class TrayManager:
             pystray.MenuItem(i18n.t("打开主界面"), lambda: self.on_menu("main")),
             pystray.MenuItem(i18n.t("固定最近截图"), lambda: self.on_menu("pinRecent")),
             pystray.MenuItem(i18n.t("打开设置"), lambda: self.on_menu("settings")),
+            pystray.MenuItem(i18n.t("开机自动启动"), self._toggle_startup,
+                             checked=self._startup_checked),
             pystray.MenuItem(i18n.t("打开保存目录"), lambda: self.on_menu("openFolder")),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(i18n.t("退出"), lambda: self.on_menu("exit")),

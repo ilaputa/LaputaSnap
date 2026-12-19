@@ -13,7 +13,7 @@
 
 **LaputaSnap** 是一个面向 Windows 的桌面截图与标注工具：全局快捷键一键截图，鼠标拖拽或自动识别窗口/网页区域，随后在悬浮工具栏里完成标注、马赛克脱敏、贴图置顶、保存或复制，全程不上传任何数据。
 
-当前版本 **v2.3.1**，采用 Python + pywebview (Edge WebView2) 实现原生窗口与前端桥接，已在 Windows x64 上实测打包并运行。
+当前版本 **v2.3.2**，采用 Python + pywebview (Edge WebView2) 实现原生窗口与前端桥接，已在 Windows x64 上实测打包并运行。
 
 ---
 

@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| v2.3.1 (current) | ✅ |
+| v2.3.2 (current) | ✅ |
+| v2.3.1 | ✅ |
 | v2.3.0 | ✅ |
 | Older releases | ❌ |
 
