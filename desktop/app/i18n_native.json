@@ -36,7 +36,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "The update service is not configured yet. No version check results are shown until a real update service is connected.",
   "OCR 引擎检测失败：{err}": "Failed to check OCR engine: {err}",
   "图片数据无效": "Invalid image data",
-  "显示器 {i}": "Display {i}"
+  "显示器 {i}": "Display {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "New version {tag} available (current: {ver}). Visit GitHub to download the update.",
+  "已是最新版本 {ver}。": "You are on the latest version {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Update check failed: the server returned {code}. Please try again later.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Update check failed: cannot reach the network. Check your connection and try again."
  },
  "ja-JP": {
   "区域截图 (F1)": "範囲スクリーンショット (F1)",
@@ -75,7 +79,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "更新サービスはまだ設定されていません。実際の更新サービスに接続するまで、バージョンチェック結果は表示されません。",
   "OCR 引擎检测失败：{err}": "OCR エンジンの検出に失敗しました: {err}",
   "图片数据无效": "画像データが無効です",
-  "显示器 {i}": "ディスプレイ {i}"
+  "显示器 {i}": "ディスプレイ {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "新しいバージョン {tag} が見つかりました（現在 {ver}）。GitHub から更新をダウンロードできます。",
+  "已是最新版本 {ver}。": "最新バージョン {ver} です。",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "更新確認に失敗しました：サーバーが {code} を返しました。しばらくしてから再試行してください。",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "更新確認に失敗しました：ネットワークに接続できません。接続を確認して再試行してください。"
  },
  "ko-KR": {
   "区域截图 (F1)": "범위 스크린샷 (F1)",
@@ -114,7 +122,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "업데이트 서비스가 아직 설정되지 않았습니다. 실제 서비스가 연결될 때까지 버전 확인 결과가 표시되지 않습니다.",
   "OCR 引擎检测失败：{err}": "OCR 엔진 검사 실패: {err}",
   "图片数据无效": "이미지 데이터가 잘못되었습니다",
-  "显示器 {i}": "모니터 {i}"
+  "显示器 {i}": "모니터 {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "새 버전 {tag}이(가) 있습니다(현재 {ver}). GitHub에서 업데이트를 다운로드할 수 있습니다.",
+  "已是最新版本 {ver}。": "최신 버전 {ver}입니다.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "업데이트 확인 실패: 서버가 {code}을(를) 반환했습니다. 잠시 후 다시 시도하세요.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "업데이트 확인 실패: 네트워크에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요."
  },
  "de-DE": {
   "区域截图 (F1)": "Bereichs-Screenshot (F1)",
@@ -153,7 +165,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Der Aktualisierungsdienst ist nicht konfiguriert. Ohne echten Dienst werden keine Versionsprüfungsergebnisse angezeigt.",
   "OCR 引擎检测失败：{err}": "OCR-Engine-Prüfung fehlgeschlagen: {err}",
   "图片数据无效": "Ungültige Bilddaten",
-  "显示器 {i}": "Display {i}"
+  "显示器 {i}": "Display {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Neue Version {tag} verfügbar (aktuell: {ver}). Laden Sie das Update von GitHub herunter.",
+  "已是最新版本 {ver}。": "Sie verwenden die neueste Version {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Update-Prüfung fehlgeschlagen: Server meldet {code}. Bitte versuchen Sie es später erneut.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Update-Prüfung fehlgeschlagen: keine Netzwerkverbindung. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
  },
  "fr-FR": {
   "区域截图 (F1)": "Capture de zone (F1)",
@@ -192,7 +208,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Le service de mise à jour n'est pas configuré. Aucun résultat de vérification ne sera affiché avant le raccordement d'un service réel.",
   "OCR 引擎检测失败：{err}": "Échec de la vérification du moteur OCR : {err}",
   "图片数据无效": "Données d'image invalides",
-  "显示器 {i}": "Écran {i}"
+  "显示器 {i}": "Écran {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nouvelle version {tag} disponible (actuelle : {ver}). Téléchargez la mise à jour depuis GitHub.",
+  "已是最新版本 {ver}。": "Vous utilisez déjà la dernière version {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Échec de la recherche de mise à jour : le serveur a renvoyé {code}. Réessayez plus tard.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Échec de la recherche de mise à jour : impossible de se connecter au réseau. Vérifiez votre connexion et réessayez."
  },
  "es-ES": {
   "区域截图 (F1)": "Captura de zona (F1)",
@@ -231,7 +251,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "El servicio de actualización no está configurado. No se mostrarán resultados hasta conectar un servicio real.",
   "OCR 引擎检测失败：{err}": "Error al comprobar el motor OCR: {err}",
   "图片数据无效": "Datos de imagen no válidos",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nueva versión {tag} disponible (actual: {ver}). Descarga la actualización desde GitHub.",
+  "已是最新版本 {ver}。": "Ya tienes la última versión {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Error al buscar actualizaciones: el servidor devolvió {code}. Inténtalo de nuevo más tarde.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Error al buscar actualizaciones: no hay conexión de red. Comprueba tu conexión e inténtalo de nuevo."
  },
  "it-IT": {
   "区域截图 (F1)": "Cattura di area (F1)",
@@ -270,7 +294,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Il servizio di aggiornamento non è configurato. Nessun risultato fino alla connessione di un servizio reale.",
   "OCR 引擎检测失败：{err}": "Controllo del motore OCR non riuscito: {err}",
   "图片数据无效": "Dati immagine non validi",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nuova versione {tag} disponibile (attuale: {ver}). Scarica l'aggiornamento da GitHub.",
+  "已是最新版本 {ver}。": "Stai utilizzando l'ultima versione {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Controllo aggiornamenti non riuscito: il server ha restituito {code}. Riprova più tardi.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Controllo aggiornamenti non riuscito: nessuna connessione di rete. Controlla la connessione e riprova."
  },
  "pt-PT": {
   "区域截图 (F1)": "Captura de área (F1)",
@@ -309,7 +337,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "O serviço de atualização não está configurado. Nenhum resultado será apresentado até ligar um serviço real.",
   "OCR 引擎检测失败：{err}": "Falha ao verificar o motor OCR: {err}",
   "图片数据无效": "Dados de imagem inválidos",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nova versão {tag} disponível (atual: {ver}). Transfira a atualização do GitHub.",
+  "已是最新版本 {ver}。": "Está a utilizar a versão mais recente {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Falha ao procurar atualizações: o servidor devolveu {code}. Tente novamente mais tarde.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Falha ao procurar atualizações: sem ligação à rede. Verifique a ligação e tente novamente."
  },
  "nl-NL": {
   "区域截图 (F1)": "Bereiksscreenshot (F1)",
@@ -348,7 +380,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Updateservice is niet ingesteld. Er worden geen resultaten getoond totdat een echte service is verbonden.",
   "OCR 引擎检测失败：{err}": "Controleren van OCR-engine mislukt: {err}",
   "图片数据无效": "Ongeldige afbeeldingsgegevens",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Nieuwe versie {tag} beschikbaar (huidig: {ver}). Download de update via GitHub.",
+  "已是最新版本 {ver}。": "U gebruikt de nieuwste versie {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Controleren op updates mislukt: server gaf {code}. Probeer het later opnieuw.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Controleren op updates mislukt: geen netwerkverbinding. Controleer uw verbinding en probeer het opnieuw."
  },
  "pl-PL": {
   "区域截图 (F1)": "Zrzut obszaru (F1)",
@@ -387,7 +423,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Usługa aktualizacji nie jest skonfigurowana. Wyniki sprawdzania wersji nie będą wyświetlane do momentu podłączenia prawdziwej usługi.",
   "OCR 引擎检测失败：{err}": "Sprawdzanie silnika OCR nie powiodło się: {err}",
   "图片数据无效": "Nieprawidłowe dane obrazu",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Dostępna nowa wersja {tag} (obecna: {ver}). Pobierz aktualizację z GitHuba.",
+  "已是最新版本 {ver}。": "Używasz najnowszej wersji {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Nie udało się sprawdzić aktualizacji: serwer zwrócił {code}. Spróbuj ponownie później.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Nie udało się sprawdzić aktualizacji: brak połączenia sieciowego. Sprawdź połączenie i spróbuj ponownie."
  },
  "ru-RU": {
   "区域截图 (F1)": "Снимок области (F1)",
@@ -426,7 +466,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Служба обновлений не настроена. Результаты проверки версии не будут отображаться до подключения реальной службы.",
   "OCR 引擎检测失败：{err}": "Ошибка проверки механизма OCR: {err}",
   "图片数据无效": "Недопустимые данные изображения",
-  "显示器 {i}": "Монитор {i}"
+  "显示器 {i}": "Монитор {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Доступна новая версия {tag} (текущая: {ver}). Скачайте обновление на GitHub.",
+  "已是最新版本 {ver}。": "У вас установлена последняя версия {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Не удалось проверить обновления: сервер вернул {code}. Повторите попытку позже.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Не удалось проверить обновления: нет подключения к сети. Проверьте соединение и повторите попытку."
  },
  "tr-TR": {
   "区域截图 (F1)": "Alan ekran görüntüsü (F1)",
@@ -465,7 +509,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Güncelleme servisi yapılandırılmadı. Gerçek bir servis bağlanana kadar sürüm denetimi sonucu gösterilmez.",
   "OCR 引擎检测失败：{err}": "OCR motoru denetimi başarısız: {err}",
   "图片数据无效": "Geçersiz görüntü verisi",
-  "显示器 {i}": "Monitör {i}"
+  "显示器 {i}": "Monitör {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Yeni sürüm {tag} mevcut (geçerli: {ver}). Güncellemeyi GitHub'dan indirebilirsiniz.",
+  "已是最新版本 {ver}。": "En son sürümü kullanıyorsunuz: {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Güncelleme denetimi başarısız: sunucu {code} döndürdü. Lütfen daha sonra tekrar deneyin.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Güncelleme denetimi başarısız: ağ bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin."
  },
  "vi-VN": {
   "区域截图 (F1)": "Chụp vùng (F1)",
@@ -504,7 +552,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Chưa cấu hình dịch vụ cập nhật. Sẽ không hiển thị kết quả kiểm tra phiên bản cho đến khi kết nối dịch vụ thực.",
   "OCR 引擎检测失败：{err}": "Kiểm tra công cụ OCR thất bại: {err}",
   "图片数据无效": "Dữ liệu ảnh không hợp lệ",
-  "显示器 {i}": "Màn hình {i}"
+  "显示器 {i}": "Màn hình {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Đã có phiên bản mới {tag} (hiện tại: {ver}). Tải bản cập nhật từ GitHub.",
+  "已是最新版本 {ver}。": "Bạn đang dùng phiên bản mới nhất {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Kiểm tra cập nhật thất bại: máy chủ trả về {code}. Vui lòng thử lại sau.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Kiểm tra cập nhật thất bại: không thể kết nối mạng. Kiểm tra kết nối rồi thử lại."
  },
  "id-ID": {
   "区域截图 (F1)": "Tangkapan area (F1)",
@@ -543,7 +595,11 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "Layanan pembaruan belum dikonfigurasi. Hasil pemeriksaan versi tidak akan ditampilkan sampai layanan nyata terhubung.",
   "OCR 引擎检测失败：{err}": "Pemeriksaan mesin OCR gagal: {err}",
   "图片数据无效": "Data gambar tidak valid",
-  "显示器 {i}": "Monitor {i}"
+  "显示器 {i}": "Monitor {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "Versi baru {tag} tersedia (saat ini: {ver}). Unduh pembaruan dari GitHub.",
+  "已是最新版本 {ver}。": "Anda sudah menggunakan versi terbaru {ver}.",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "Gagal memeriksa pembaruan: server mengembalikan {code}. Silakan coba lagi nanti.",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "Gagal memeriksa pembaruan: tidak dapat terhubung ke jaringan. Periksa koneksi Anda lalu coba lagi."
  },
  "zh-TW": {
   "区域截图 (F1)": "區域截圖 (F1)",
@@ -582,6 +638,10 @@
   "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。": "更新服務尚未設定，未接入真實更新服務前不會顯示版本檢查結果。",
   "OCR 引擎检测失败：{err}": "OCR 引擎偵測失敗：{err}",
   "图片数据无效": "圖片資料無效",
-  "显示器 {i}": "顯示器 {i}"
+  "显示器 {i}": "顯示器 {i}",
+  "发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。": "發現新版本 {tag}，目前 {ver}。可前往 GitHub 下載更新。",
+  "已是最新版本 {ver}。": "已是最新版本 {ver}。",
+  "检查更新失败：服务器返回 {code}，请稍后重试。": "檢查更新失敗：伺服器傳回 {code}，請稍後重試。",
+  "检查更新失败：无法连接网络，请检查网络后重试。": "檢查更新失敗：無法連線網路，請檢查網路後重試。"
  }
 }

@@ -19,7 +19,7 @@ RELEASE = ROOT / "release"
 
 # 版本号：产物文件名带版本号，且与旧版本共存（不删除任何历史产物）
 import time
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 
 # 体积精简：以下模块不会被代码在运行时静态/动态加载（已用 import 隔离验证），
 # 但会被 PyInstaller 的依赖分析顺带收进来，合计约 43 MB。显式排除以缩小产物。

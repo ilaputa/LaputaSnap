@@ -1020,6 +1020,11 @@ class _State:
         self._paint_pending = False
         self._paint_timer = 0
         self._ui_font17 = None
+        # 稳定显示的 hover 矩形（蓝框与压暗共用）：命中 UIA 元素（更细）立即切换，
+        # 退回粗粒度窗口/控件级要连续保持 ~0.12s 才切换，避免跨元素时闪屏
+        self.shown_hover: tuple[int, int, int, int] | None = None
+        self._hover_cand: tuple[int, int, int, int] | None = None
+        self._hover_since = 0.0
 
 
 class RegionOverlay:
@@ -1596,6 +1601,45 @@ class RegionOverlay:
     def _invalidate(self, st: _State) -> None:
         self._request_paint(st)
 
+    def _resolve_hover(self, st: _State):
+        """选出真正用于绘制（蓝色边框 + 区外压暗）的稳定 hover 矩形。
+
+        v2.3.0 起压暗跟随蓝框后，鼠标在浏览器/Electron 的网页元素间移动会出现
+        「旧元素 → 整窗 → 新元素」的瞬间跳变：UIA 细化结果有 2 个 tick（约 32ms）
+        的迟滞，期间 `_eff_hover` 会退回窗口级 base，压暗范围整屏跳一次，肉眼就是
+        闪屏。这里给「显示」单独加一层稳定器（不改 `_eff_hover` 的判定语义——
+        单击取区仍按实时识别结果走）：
+          - 命中 UIA 元素（更细）→ 立即切换，保持跟手；
+          - 退回粗粒度 base 或其它变化 → 需连续保持 ~0.12s 才切换。
+        返回 st.shown_hover；有候选在等待时会在 _paint 里继续排下一次重绘计时。
+        """
+        cand = _eff_hover(st)
+        if cand is None:
+            st._hover_cand = None
+            return st.shown_hover
+        if st.shown_hover is None:
+            st.shown_hover = cand
+            st._hover_cand = None
+            return cand
+        if _rect_close(cand, st.shown_hover, 6):
+            st._hover_cand = None
+            return st.shown_hover
+        is_fine = st.uia_rect is not None and _rect_close(cand, st.uia_rect, 3)
+        if is_fine:
+            st.shown_hover = cand
+            st._hover_cand = None
+            return cand
+        now = time.time()
+        if st._hover_cand is None or not _rect_close(cand, st._hover_cand, 6):
+            st._hover_cand = cand
+            st._hover_since = now
+            return st.shown_hover
+        if now - st._hover_since >= 0.12:
+            st.shown_hover = cand
+            st._hover_cand = None
+            return cand
+        return st.shown_hover
+
     def _sample_color(self, st: _State, x: int, y: int):
         if st.frame_img is None:
             return (0, 0, 0)
@@ -1810,11 +1854,16 @@ class RegionOverlay:
                 gdi32.DeleteObject(brush)
 
             sel = st.selection
-            hover = _eff_hover(st)
-            # 压暗范围跟随蓝色识别框（hover = _eff_hover），实现「框内正常亮度、
+            hover = self._resolve_hover(st)
+            if st._hover_cand is not None:
+                # 粗粒度候选还没稳下来：再排一次 16ms 重绘继续计时，
+                # 保证鼠标停住后最终会切到新区域（不会停在旧框上）
+                self._request_paint(st)
+            # 压暗范围跟随蓝色识别框（hover = 稳定后的显示矩形），实现「框内正常亮度、
             # 框外压暗」，识别区一眼突出。拖拽时则跟随拖拽框 sel。
             # 防闪：hover 的上游已有多层去抖——窗口层 hover_rect 用 6px 容差、
             # UIA 层 uia_rect 用「光标停稳 60ms + 连续两次一致 + 4px 迟滞」，
+            # 再由 _resolve_hover 做粗粒度回退的时间滞回（~0.12s），
             # 且压暗与蓝色边框共用同一个矩形，边界始终同步、不会错位横跳。
             # 仅当识别完全落空时退回顶层窗口矩形，避免整屏忽明忽暗。
             dim_rect = sel if sel is not None else hover

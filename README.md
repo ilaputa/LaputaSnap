@@ -14,7 +14,7 @@ global hotkey, drag a region (or let it detect windows and web-page blocks),
 then annotate, pixelate, pin to screen, save or copy — without uploading
 anything.
 
-Current version: **v2.3.0**, built with Python + pywebview (Edge WebView2),
+Current version: **v2.3.1**, built with Python + pywebview (Edge WebView2),
 packaged and tested on Windows x64.
 
 ---

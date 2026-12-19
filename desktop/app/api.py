@@ -13,7 +13,7 @@ from typing import Any
 
 from . import capture, config, i18n, input_sys, ocr, output, paths
 
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 # 更新源：GitHub 最新 release。tag 形如 v2.3.0。
 UPDATE_API = "https://api.github.com/repos/ilaputa/LaputaSnap/releases/latest"
 UPDATE_PAGE = "https://github.com/ilaputa/LaputaSnap/releases/latest"
@@ -100,9 +100,10 @@ class Api:
             local_v = _parse_ver(VERSION)
             available = latest_v > local_v
             if available:
-                msg = i18n.t(f"发现新版本 {tag}，当前 {VERSION}。可前往 GitHub 下载更新。")
+                msg = i18n.t("发现新版本 {tag}，当前 {ver}。可前往 GitHub 下载更新。",
+                             tag=tag, ver=VERSION)
             else:
-                msg = i18n.t(f"已是最新版本 {VERSION}。")
+                msg = i18n.t("已是最新版本 {ver}。", ver=VERSION)
             return {
                 "available": available,
                 "configured": True,
@@ -116,7 +117,8 @@ class Api:
         except _urllib_error.HTTPError as e:
             paths.log(f"检查更新 HTTP 错误: {e.code}")
             return {"available": False, "configured": True, "error": True,
-                    "message": i18n.t(f"检查更新失败：服务器返回 {e.code}，请稍后重试。")}
+                    "message": i18n.t("检查更新失败：服务器返回 {code}，请稍后重试。",
+                                      code=e.code)}
         except Exception as e:
             paths.log(f"检查更新失败: {e}")
             return {"available": False, "configured": True, "error": True,
