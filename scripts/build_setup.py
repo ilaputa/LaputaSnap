@@ -11,9 +11,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INSTALLER = ROOT / "installer"
 RELEASE = ROOT / "release"
-PAYLOAD = RELEASE / "LaputaSnap-Portable-x64.zip"
 ICON = ROOT / "src-tauri" / "icons" / "icon.ico"
 SPEC = INSTALLER / "LaputaSnap-Setup-x64.spec"
+
+# 版本号：产物文件名带版本号，与旧版本共存（不删除任何历史产物）
+import time
+VERSION = "2.1.8"
+
+def resolve_payload() -> Path:
+    """优先用 build_python.py 记录的带版本号产物，回退到旧固定名。"""
+    marker = RELEASE / "latest_portable.txt"
+    if marker.exists():
+        name = marker.read_text(encoding="utf-8").strip()
+        candidate = RELEASE / name
+        if candidate.exists():
+            return candidate
+    return RELEASE / "LaputaSnap-Portable-x64.zip"
+
+PAYLOAD = resolve_payload()
 
 
 def sanitize_spec(path: Path) -> None:
@@ -57,7 +72,14 @@ def main() -> int:
     if rc != 0:
         print("安装器打包失败", rc)
         return rc
-    out = RELEASE / "LaputaSnap-Setup-x64.exe"
+    out = RELEASE / f"LaputaSnap-Setup-x64-v{VERSION}.exe"
+    if out.exists():
+        out = RELEASE / f"LaputaSnap-Setup-x64-v{VERSION}-{int(time.time())}.exe"
+        print("同名安装器已存在，改用带时间戳文件名:", out.name, flush=True)
+    # PyInstaller 默认输出到固定名，这里改名为带版本号；旧 exe 保持不动
+    raw = RELEASE / "LaputaSnap-Setup-x64.exe"
+    if raw.exists() and raw.resolve() != out.resolve():
+        raw.replace(out)
     print("安装器:", out, f"({out.stat().st_size/1024/1024:.1f} MB)" if out.exists() else "未生成")
     sanitize_spec(SPEC)
     return 0 if out.exists() else 1

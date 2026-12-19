@@ -7,7 +7,21 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <script src="assets/vendor/tailwind.js"></script>
   <!-- 多语言：本地词典 + DOM 翻译运行时（必须在主脚本之前加载） -->
+  <script src="i18n/id-ID.js"></script>
+  <script src="i18n/de-DE.js"></script>
   <script src="i18n/en-US.js"></script>
+  <script src="i18n/es-ES.js"></script>
+  <script src="i18n/fr-FR.js"></script>
+  <script src="i18n/it-IT.js"></script>
+  <script src="i18n/ja-JP.js"></script>
+  <script src="i18n/ko-KR.js"></script>
+  <script src="i18n/nl-NL.js"></script>
+  <script src="i18n/pl-PL.js"></script>
+  <script src="i18n/pt-PT.js"></script>
+  <script src="i18n/ru-RU.js"></script>
+  <script src="i18n/tr-TR.js"></script>
+  <script src="i18n/vi-VN.js"></script>
+  <script src="i18n/zh-TW.js"></script>
   <script src="i18n/i18n.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1022,7 +1036,7 @@
       <!-- 固定状态栏 -->
       <div class="settings-statusbar" style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--settings-line);background:var(--settings-card);font-size:11px;color:var(--settings-muted);">
         <span id="settingsSaveStatus">● 设置已保存</span>
-        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v2.1.7</span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v2.1.8</span></span>
       </div>
 
       <!-- 二次确认弹窗 -->
@@ -3123,7 +3137,7 @@
 
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'laputasnap.settings.v1';
-      const APP_VERSION = 'v2.1.7';
+      const APP_VERSION = 'v2.1.8';
 
       // ---------- 8.1 默认配置（八分类，逐项对齐开发提示词） ----------
       function defaultSettings() {
@@ -3234,9 +3248,31 @@
         if (Loaded && typeof Loaded === 'object') Object.keys(Loaded).forEach(k => { if (!(k in out)) out[k] = Loaded[k]; });
         return out;
       }
+      // 界面语言：只写语言本名，不区分国家；pt-PT=葡萄牙葡语，zh-TW=繁体中文
+      const UI_LANGS = [
+        { value: 'auto', label: '自动跟随系统' },
+        { value: 'zh-CN', label: '简体中文' },
+        { value: 'zh-TW', label: '繁體中文' },
+        { value: 'en-US', label: 'English' },
+        { value: 'ja-JP', label: '日本語' },
+        { value: 'ko-KR', label: '한국어' },
+        { value: 'de-DE', label: 'Deutsch' },
+        { value: 'fr-FR', label: 'Français' },
+        { value: 'es-ES', label: 'Español' },
+        { value: 'it-IT', label: 'Italiano' },
+        { value: 'pt-PT', label: 'Português' },
+        { value: 'nl-NL', label: 'Nederlands' },
+        { value: 'pl-PL', label: 'Polski' },
+        { value: 'ru-RU', label: 'Русский' },
+        { value: 'tr-TR', label: 'Türkçe' },
+        { value: 'vi-VN', label: 'Tiếng Việt' },
+        { value: 'id-ID', label: 'Bahasa Indonesia' }
+      ];
+      const UI_LANG_CODES = UI_LANGS.map(x => x.value);
+
       function clampSettings(s) {
         const i = s.interface, sc = s.screenshot, p = s.pin, o = s.output, g = s.general;
-        i.language = ['auto', 'zh-CN', 'en-US'].includes(i.language) ? i.language : 'auto';
+        i.language = UI_LANG_CODES.includes(i.language) ? i.language : 'auto';
         i.toolbarAlign = ['auto', 'center', 'edge'].includes(i.toolbarAlign) ? i.toolbarAlign : 'auto';
         i.uiScale = Math.min(125, Math.max(80, Number(i.uiScale) || 100));
         i.defaultStrokeWidth = [2, 3.5, 5.5].includes(Number(i.defaultStrokeWidth)) ? Number(i.defaultStrokeWidth) : 3.5;
@@ -3545,11 +3581,8 @@
         const arrowOpts = opt([['line','普通直线'],['straight','直线箭头'],['radialSolidStraight','放射实心'],['radialHollowStraight','放射空心'],['curved','弧形箭头']]);
         const fontOpts = opt([['Arial','Arial'],['Microsoft YaHei','微软雅黑'],['PingFang SC','苹方'],['SimHei','黑体'],['serif','衬线字体']]);
         return group('语言',
-          rowSelect('interface.language', '界面语言', '切换后立即生效，重启后保持。', [
-            { value: 'auto', label: '自动跟随系统' },
-            { value: 'zh-CN', label: '简体中文', ignore: true },
-            { value: 'en-US', label: 'English', ignore: true }
-          ])
+          rowSelect('interface.language', '界面语言', '切换后立即生效，重启后保持。',
+            UI_LANGS.map(x => ({ value: x.value, label: x.label, ignore: x.value !== 'auto' })))
         ) + group('主题',
           rowSelect('interface.theme', '主题', '切换后立即生效，覆盖主窗口、工具栏与设置中心。', opt([['light','浅色'],['dark','深色'],['system','跟随系统']]))
         ) + group('界面显示',
@@ -3988,8 +4021,11 @@
         settingsPanelOpen = false;
       }
       function reopenPanel() {
-        // 从设置页按 F1 截图结束后：恢复原来的设置分类页，不跳去别的页面
-        if (!panelHiddenForCapture && settingsPanelOpen) return;
+        // 【修复】只有「本次截图确实是从设置页发起、面板因截图被临时隐藏」时才恢复设置页。
+        // 普通截图（面板本就关着）绝不能在这里弹出设置界面——原条件
+        // `!panelHiddenForCapture && settingsPanelOpen` 在两者均为 false 时不 return，
+        // 导致每次关闭编辑器都误把设置面板弹出来。
+        if (!panelHiddenForCapture) return;
         const panel = document.getElementById('settingsPanel');
         try { applyTheme(); } catch (e) {}
         renderAllViews();
@@ -4070,7 +4106,7 @@
       if (window.I18N) {
         let cachedLang = null;
         try { cachedLang = localStorage.getItem('laputasnap.lang'); } catch (e) {}
-        window.I18N.init({ lang: (cachedLang === 'en-US' || cachedLang === 'zh-CN') ? cachedLang : 'zh-CN' });
+        window.I18N.init({ lang: UI_LANG_CODES.includes(cachedLang) ? cachedLang : 'zh-CN' });
       }
     } catch (e) { console.warn('[LaputaSnap] i18n init failed', e); }
 
@@ -4281,6 +4317,13 @@
 
     // ---------- 工具函数：把画布合成成 PNG base64 ----------
     function composeBase64() {
+      // 【修复】导出时剔除选中态控制点：曲线弧度手柄、虚线骨架、端点手柄、矩形选中框
+      // 都不应出现在最终保存/复制/贴图/OCR 的图片里，只保留标注本身。
+      // composeBase64 全程同步，切换在单帧内完成不会闪烁；finally 保证异常时也能还原编辑态。
+      const savedSelected = state.selectedIndex;
+      const stripped = savedSelected >= 0;
+      if (stripped) { state.selectedIndex = -1; renderCanvas(); }
+      try {
       // 标注层是透明 canvas；桌面端底图为真实捕获帧（若已加载）
       let base = null;
       const bg = document.getElementById('capturedBackground');
@@ -4311,6 +4354,10 @@
       }
       octx.drawImage(canvas, 0, 0);
       return out.toDataURL('image/png').split(',')[1];
+      } finally {
+        // 导出完成后恢复选中态并重绘，保证界面上仍可继续调整曲线
+        if (stripped) { state.selectedIndex = savedSelected; renderCanvas(); }
+      }
     }
 
     // ---------- 选区完成后：把真实截屏灌入标注编辑器 ----------

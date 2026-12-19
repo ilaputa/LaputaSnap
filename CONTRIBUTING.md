@@ -5,7 +5,7 @@ Thanks for your interest in improving LaputaSnap.
 ## Ways to help
 
 - Report a bug or suggest a feature in **Issues**. Please include the Windows
-  version, app version (`v2.1.7` or later), reproduction steps, and a screenshot
+  version, app version (`v2.1.8` or later), reproduction steps, and a screenshot
   or log excerpt where possible.
 - Improve documentation or translations (`frontend/i18n/`). The product
   landing page is maintained on the project website, not in this repository.

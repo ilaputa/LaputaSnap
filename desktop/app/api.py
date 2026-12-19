@@ -9,7 +9,7 @@ from typing import Any
 
 from . import capture, config, i18n, input_sys, ocr, output, paths
 
-VERSION = "2.1.7"
+VERSION = "2.1.8"
 
 
 class Api:

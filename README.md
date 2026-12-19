@@ -14,7 +14,7 @@ global hotkey, drag a region (or let it detect windows and web-page blocks),
 then annotate, pixelate, pin to screen, save or copy — without uploading
 anything.
 
-Current version: **v2.1.7**, built with Python + pywebview (Edge WebView2),
+Current version: **v2.1.8**, built with Python + pywebview (Edge WebView2),
 packaged and tested on Windows x64.
 
 ---
@@ -28,7 +28,7 @@ packaged and tested on Windows x64.
 | **Output** | PNG / JPG / WebP, clipboard as PNG, filename templates `{prefix} {time} {date}`, automatic `(1)(2)(3)` collision suffixes, date folders, export preview, auto-copy / open folder after export, original resolution |
 | **Pin to screen** | Independent always-on-top borderless layered windows, drag, wheel zoom, double-click to restore 100%, multiple pins, border / shadow / position memory, close confirmation |
 | **Settings** | Eight sections — General, Interface, Screenshot, Pin, Output, Control, Update, About; applied instantly and persisted |
-| **Language & theme** | Simplified Chinese / English with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars |
+| **Language & theme** | 16 interface languages with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars |
 | **OS integration** | System tray, minimize-to-tray on close, launch at startup, customizable global hotkeys with conflict detection, recent capture history |
 
 Default global hotkeys:
@@ -109,9 +109,11 @@ LaputaSnap/
 - **Pin windows**: independent layered windows via `CreateDIBSection` +
   `UpdateLayeredWindow`; each module uses private `ctypes.WinDLL` handles to
   avoid shared `argtypes` collisions.
-- **Bilingual UI**: Chinese source strings in the front end are replaced at
+- **16-language UI**: Chinese source strings in the front end are replaced at
   runtime by a `MutationObserver` with placeholder matching; the native tray
-  menu refreshes in sync. Switching takes effect immediately and persists.
+  menu and system messages refresh in sync. Language names are shown in their
+  own language, without country labels. Switching takes effect immediately and
+  persists.
 - **Startup robustness**: the editor is shown only after image decode + double
   rAF; native side adds first-frame confirmation, watchdog cancellation,
   three-layer Esc fallback and bridge re-navigation to avoid a stuck white screen.

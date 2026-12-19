@@ -1,4 +1,4 @@
-# LaputaSnap User Guide (v2.1.7)
+# LaputaSnap User Guide (v2.1.8)
 
 > [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/snap/)
 
@@ -130,9 +130,12 @@ immediately and persisted:
 | Update | Check on startup, notification style, stable / beta channel |
 | About | Version, brand and copyright information |
 
-**Switch language**: Settings → Interface → UI language: Auto (follow system),
-简体中文 or English. The main window, toolbar, Settings and the native tray menu
-all refresh **immediately**, and the choice persists across restarts.
+**Switch language**: Settings → Interface → UI language: Auto (follow system) or
+one of 16 languages (简体中文, 繁體中文, English, 日本語, 한국어, Deutsch,
+Français, Español, Italiano, Português, Nederlands, Polski, Русский, Türkçe,
+Tiếng Việt, Bahasa Indonesia). Names are shown in their own language without
+country labels. The main window, toolbar, Settings and the native tray menu all
+refresh **immediately**, and the choice persists across restarts.
 
 ---
 

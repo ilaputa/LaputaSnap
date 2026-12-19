@@ -35,6 +35,9 @@ Desktop.ini
 # ---- Experimental Rust/Tauri tree (unbuilt, kept locally) ----
 src-tauri/
 
+# ---- WinUI 3 rewrite (separate project at workspace root, not part of this Python repo) ----
+LaputaSnap-WinUI/
+
 # ---- Product landing page (deployed to tools.laputa.icu/snap) ----
 site/
 

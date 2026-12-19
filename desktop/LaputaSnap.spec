@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_data_files
 
-datas = [('desktop/frontend', 'frontend')]
+datas = [('desktop/frontend', 'frontend'), ('desktop/app/i18n_native.json', 'app')]
 datas += collect_data_files('webview')
 
 

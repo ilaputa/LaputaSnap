@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = "LaputaSnap"
-APP_VERSION = "2.1.7"
+APP_VERSION = "2.1.8"
 DEFAULT_DIR = r"D:\Program Files\LaputaSnap"
 ICON_NAME = "icon.ico"
 

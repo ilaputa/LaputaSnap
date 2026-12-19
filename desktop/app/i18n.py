@@ -1,76 +1,86 @@
 """原生层多语言（托盘菜单、选区层提示、系统对话框、错误信息）。
 
-语言偏好来自配置 interface.language（auto / zh-CN / en-US）。
-前端切换语言时会调用 Api.set_language 同步运行时语言并刷新托盘菜单；
-未切换时（启动阶段）则按配置解析 auto：中文系统 → 简体中文，其余 → English。
+语言偏好来自配置 interface.language（auto 或下列 16 种语言代码之一）。
+前端切换语言时调用 Api.set_language 同步运行时语言并刷新托盘菜单；
+未切换时（启动阶段）按配置解析 auto：按 Windows 显示语言匹配对应语种。
+
+显示名只写语言本名，不区分国家/地区：pt-PT 为葡萄牙葡语，zh-TW 为繁体中文。
 """
 from __future__ import annotations
 
 import ctypes
+import json
+import re
+import sys
+from pathlib import Path
 
 SOURCE = "zh-CN"
-SUPPORTED = ("zh-CN", "en-US")
+SUPPORTED = (
+    "zh-CN", "en-US", "ja-JP", "ko-KR", "de-DE", "fr-FR", "es-ES", "it-IT",
+    "pt-PT", "nl-NL", "pl-PL", "ru-RU", "tr-TR", "vi-VN", "id-ID", "zh-TW",
+)
 _runtime: str | None = None
 
-# 原生侧用户可见文案（key 为中文原文，value 为英文）
-_STRINGS: dict[str, str] = {
-    # ---- 托盘菜单 ----
-    "区域截图 (F1)": "Region capture (F1)",
-    "全屏截图": "Fullscreen capture",
-    "窗口截图": "Window capture",
-    "打开主界面": "Open main window",
-    "固定最近截图": "Pin last capture",
-    "打开设置": "Open settings",
-    "打开保存目录": "Open save folder",
-    "退出": "Quit",
-    # ---- 全局快捷键注册结果 ----
-    "由截图界面自行处理": "Handled by the capture UI",
-    "与 {combo} 冲突": "Conflicts with {combo}",
-    "无法识别该按键": "Unrecognized key combination",
-    "快捷键已被系统或其他程序占用": "Hotkey is already in use by Windows or another app",
-    # ---- 选区层 / 取色放大镜 ----
-    "LaputaSnap 截图": "LaputaSnap Capture",
-    "已复制颜色值": "Color copied",
-    "按 C 复制颜色值": "Press C to copy color",
-    "按 Shift 切换 RGB/HEX": "Press Shift to switch RGB/HEX",
-    "移动鼠标识别窗口，点击选中   ·   按住拖动自由框选   ·   右键 / Esc 取消":
-        "Move to highlight a window, click to select   ·   Drag to select freely   ·   Right-click / Esc to cancel",
-    # ---- 输出 / 剪贴板 / 对话框 ----
-    "图片尺寸无效": "Invalid image size",
-    "打开剪贴板失败（可能被其他程序占用）": "Failed to open the clipboard (it may be in use by another app)",
-    "分配剪贴板内存失败": "Failed to allocate clipboard memory",
-    "写入剪贴板失败": "Failed to write to the clipboard",
-    "选择保存目录": "Choose save folder",
-    # ---- OCR ----
-    "仅支持 Windows 系统内置 OCR": "Only the built-in Windows OCR engine is supported",
-    "Windows 内置 OCR 可用": "Windows built-in OCR is available",
-    "Windows 内置 OCR 可用（{langs}）": "Windows built-in OCR is available ({langs})",
-    "未检测到可用的 Windows OCR 语言包，请在 系统设置 → 时间和语言 → 语言 中安装中文/英文语言包":
-        "No Windows OCR language pack is available. Install a Chinese or English language pack in "
-        "Settings → Time & language → Language.",
-    "未检测到可用的 Windows OCR 语言包": "No Windows OCR language pack is available",
-    "OCR 引擎不可用": "OCR engine is unavailable",
-    "没有可识别的图片": "No image to recognize",
-    "识别失败": "Recognition failed",
-    "OCR 识别超时": "OCR recognition timed out",
-    "OCR 识别失败: {err}": "OCR failed: {err}",
-    # ---- 主进程 / API ----
-    "截图失败：{err}": "Capture failed: {err}",
-    "更新服务尚未配置，未接入真实更新服务前不会显示版本检查结果。":
-        "The update service is not configured yet. No version check results are shown until a real update service is connected.",
-    "OCR 引擎检测失败：{err}": "Failed to check OCR engine: {err}",
-    "图片数据无效": "Invalid image data",
-    # ---- 显示器 ----
-    "显示器 {i}": "Display {i}",
+# 原生侧用户可见文案，按语言存放在同目录的 i18n_native.json（键为中文原文）。
+def _load_strings() -> dict[str, dict[str, str]]:
+    here = Path(__file__).with_name("i18n_native.json")
+    candidates = [here]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "app" / "i18n_native.json")
+        candidates.append(Path(meipass) / "i18n_native.json")
+    for path in candidates:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+    return {"en-US": {}}
+
+
+_STRINGS: dict[str, dict[str, str]] = _load_strings()
+
+# Windows 主语言 ID → 语言代码；中文再按子语言区分繁简。
+_LANGID_MAP = {
+    0x09: "en-US", 0x07: "de-DE", 0x0C: "fr-FR", 0x0A: "es-ES",
+    0x10: "it-IT", 0x16: "pt-PT", 0x13: "nl-NL", 0x15: "pl-PL",
+    0x19: "ru-RU", 0x1F: "tr-TR", 0x2A: "vi-VN", 0x21: "id-ID",
+    0x11: "ja-JP", 0x12: "ko-KR",
 }
+_TOKEN_RE = re.compile(r"\{[^{}]+\}")
+
+
+def _match_tag(tag: str | None) -> str | None:
+    """把 BCP-47 标签映射到受支持的语言代码。"""
+    if not tag:
+        return None
+    s = str(tag).replace("_", "-").lower()
+    parts = s.split("-")
+    primary = parts[0]
+    if primary == "zh":
+        if "hant" in parts or any(p in parts for p in ("tw", "hk", "mo")):
+            return "zh-TW"
+        return "zh-CN"
+    if primary == "pt":
+        return "pt-PT"
+    for code in SUPPORTED:
+        if code.lower() == s:
+            return code
+    for code in SUPPORTED:
+        if code.split("-")[0].lower() == primary:
+            return code
+    return None
 
 
 def system_lang() -> str:
-    """按 Windows 显示语言决定默认语言：中文 → 简体中文，其余 → English。"""
+    """按 Windows 显示语言决定默认语言；中文按繁简区分。"""
     try:
         langid = int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
-        if (langid & 0x3FF) == 0x04:      # LANG_CHINESE primary language id
-            return "zh-CN"
+        primary = langid & 0x3FF
+        if primary == 0x04:                       # LANG_CHINESE
+            sublang = (langid >> 10) & 0x3F
+            return "zh-TW" if sublang in (0x03, 0x04) else "zh-CN"
+        if primary in _LANGID_MAP:
+            return _LANGID_MAP[primary]           # type: ignore[return-value]
     except Exception:
         pass
     return "en-US"
@@ -79,6 +89,10 @@ def system_lang() -> str:
 def resolve(pref: str | None) -> str:
     if pref in SUPPORTED:
         return pref  # type: ignore[return-value]
+    if pref and pref not in ("auto", "system"):
+        hit = _match_tag(pref)
+        if hit:
+            return hit
     return system_lang()
 
 
@@ -98,18 +112,20 @@ def get_lang() -> str:
 
 
 def set_language(lang: str | None) -> str:
-    """设置运行时语言（由前端切换语言时调用）；返回生效的语言代码。"""
+    """设置运行时语言（前端切换语言时调用）；返回生效的语言代码。"""
     global _runtime
-    if lang in SUPPORTED:
-        _runtime = lang  # type: ignore[assignment]
-    else:
-        _runtime = None
+    _runtime = resolve(lang) if lang and lang not in ("auto", "system") else None
     return get_lang()
 
 
 def t(text: str, **kwargs) -> str:
-    """翻译一条原生文案；zh-CN 时原样返回。"""
-    out = text if get_lang() == SOURCE else _STRINGS.get(text, text)
+    """翻译一条原生文案；zh-CN 时原样返回，缺失时回退英文。"""
+    lang = get_lang()
+    if lang == SOURCE:
+        out = text
+    else:
+        table = _STRINGS.get(lang, {})
+        out = table.get(text) or _STRINGS.get("en-US", {}).get(text, text)
     if kwargs:
         try:
             return out.format(**kwargs)
@@ -119,8 +135,8 @@ def t(text: str, **kwargs) -> str:
 
 
 def has(text: str) -> bool:
-    return text in _STRINGS
+    return any(text in table for table in _STRINGS.values())
 
 
 def all_keys() -> list[str]:
-    return list(_STRINGS.keys())
+    return list(_STRINGS.get("en-US", {}).keys())

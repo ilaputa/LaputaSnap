@@ -17,6 +17,10 @@ DESKTOP = ROOT / "desktop"
 DIST = ROOT / "dist"
 RELEASE = ROOT / "release"
 
+# 版本号：产物文件名带版本号，且与旧版本共存（不删除任何历史产物）
+import time
+VERSION = "2.1.8"
+
 
 def run(cmd: list[str]) -> int:
     print("+", " ".join(cmd), flush=True)
@@ -69,6 +73,7 @@ def main() -> int:
         "--workpath", str(ROOT / "build"),
         "--specpath", str(DESKTOP),
         "--add-data", f"{DESKTOP / 'frontend'}{os.pathsep}frontend",
+        "--add-data", f"{DESKTOP / 'app' / 'i18n_native.json'}{os.pathsep}app",
         "--hidden-import", "webview.platforms.winforms",
         "--hidden-import", "clr",
         "--collect-data", "webview",
@@ -91,7 +96,7 @@ def main() -> int:
     (app_dir / "data").mkdir(exist_ok=True)
     # 附带说明
     (app_dir / "使用说明.txt").write_text(
-        "LaputaSnap 绿色便携版\n"
+        f"LaputaSnap 绿色便携版 v{VERSION}\n"
         "直接双击 LaputaSnap.exe 运行。\n"
         "配置与截图保存在本目录 data 文件夹。\n"
         "默认截图快捷键：F1（全局）。\n"
@@ -99,10 +104,13 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    # 打 zip
-    zip_path = RELEASE / "LaputaSnap-Portable-x64.zip"
+    # 打 zip：文件名带版本号。绝不删除旧版本产物，同名时加时间戳让位。
+    zip_path = RELEASE / f"LaputaSnap-Portable-x64-v{VERSION}.zip"
     if zip_path.exists():
-        zip_path.unlink()
+        zip_path = RELEASE / f"LaputaSnap-Portable-x64-v{VERSION}-{int(time.time())}.zip"
+        print("同名产物已存在，改用带时间戳文件名:", zip_path.name, flush=True)
+    # 记录本次产物文件名，供 build_setup.py 精确取用（避免版本号两处维护不同步）
+    (RELEASE / "latest_portable.txt").write_text(zip_path.name, encoding="utf-8")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in app_dir.rglob("*"):
             if f.is_file():

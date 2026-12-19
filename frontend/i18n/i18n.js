@@ -21,7 +21,11 @@
   'use strict';
 
   var SOURCE = 'zh-CN';
-  var SUPPORTED = ['zh-CN', 'en-US'];
+  // 显示名一律只写语言本名，不区分国家/地区；pt-PT 为葡萄牙葡语，zh-TW 为繁体中文。
+  var SUPPORTED = [
+    'zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'de-DE', 'fr-FR', 'es-ES', 'it-IT',
+    'pt-PT', 'nl-NL', 'pl-PL', 'ru-RU', 'tr-TR', 'vi-VN', 'id-ID', 'zh-TW'
+  ];
   var TEXT_ATTRS = ['placeholder', 'title', 'data-tip', 'aria-label', 'alt'];
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/;
@@ -252,6 +256,30 @@
   }
 
 
+  // ---------- 语言标签解析 ----------
+  /** 将 BCP-47 标签映射到受支持的语言；中文按繁简区分，葡语统一为欧洲葡语。 */
+  function localeFromTag(tag) {
+    if (!tag) return null;
+    var s = String(tag).replace(/_/g, '-').toLowerCase();
+    var parts = s.split('-');
+    var primary = parts[0];
+    if (primary === 'zh') {
+      // 繁体地区（台湾 / 香港 / 澳门）与 Hant 脚本都映射到繁体中文
+      if (parts.indexOf('hant') >= 0 || parts.indexOf('tw') >= 0 ||
+          parts.indexOf('hk') >= 0 || parts.indexOf('mo') >= 0) return 'zh-TW';
+      return 'zh-CN';
+    }
+    if (primary === 'pt') return 'pt-PT';
+    // 先尝试完整标签（大小写不敏感），再按主语言匹配
+    for (var i = 0; i < SUPPORTED.length; i++) {
+      if (SUPPORTED[i].toLowerCase() === s) return SUPPORTED[i];
+    }
+    for (var j = 0; j < SUPPORTED.length; j++) {
+      if (SUPPORTED[j].split('-')[0].toLowerCase() === primary) return SUPPORTED[j];
+    }
+    return null;
+  }
+
   // ---------- 对外 API ----------
   var I18N = {
     SOURCE: SOURCE,
@@ -259,14 +287,25 @@
 
     get lang() { return current; },
 
-    /** 把设置值（auto / zh-CN / en-US）解析成实际语言代码。 */
+    /** 把设置值（auto 或具体语言代码）解析成实际语言代码。 */
     resolve: function (pref) {
       if (SUPPORTED.indexOf(pref) >= 0) return pref;
-      var nav = '';
+      if (pref && pref !== 'auto' && pref !== 'system') {
+        var fromPref = localeFromTag(pref);
+        if (fromPref) return fromPref;
+      }
+      var tags = [];
       try {
-        nav = String((global.navigator && (global.navigator.language || (global.navigator.languages || [])[0])) || '');
+        var nav = global.navigator;
+        if (nav && nav.languages && nav.languages.length) tags = tags.concat(nav.languages);
+        if (nav && nav.language) tags.push(nav.language);
+        if (nav && nav.userLanguage) tags.push(nav.userLanguage);
       } catch (e) {}
-      return /^zh/i.test(nav) ? 'zh-CN' : 'en-US';
+      for (var i = 0; i < tags.length; i++) {
+        var hit = localeFromTag(tags[i]);
+        if (hit) return hit;
+      }
+      return 'en-US';
     },
 
     /** 翻译一段文本（用于 JS 直接生成、不经过 DOM 文本节点的场景，例如 canvas 文字）。 */
