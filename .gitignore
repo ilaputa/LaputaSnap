@@ -1,28 +1,18 @@
-# ---- Python ----
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-
 # ---- Build artefacts (binaries belong in GitHub Releases, not in Git) ----
-build/
-build_setup/
+out/
 dist/
 release/
-desktop/frontend/
-installer/payload.zip
-installer/LaputaSnap-Setup-x64/
-*.spec.bak
+obj/
+bin/
+*.zip
+*.pdb
 
 # ---- Runtime / user data ----
 data/
+portable
 *.log
 *.tmp
 *.bak
-*_old_*/
 Thumbs.db
 Desktop.ini
 
@@ -32,19 +22,20 @@ Desktop.ini
 *.swp
 .DS_Store
 
-# ---- Experimental Rust/Tauri tree (unbuilt, kept locally) ----
-src-tauri/
-
-# ---- WinUI 3 rewrite (separate project at workspace root, not part of this Python repo) ----
-LaputaSnap-WinUI/
-
-# ---- Product landing page (deployed to tools.laputa.icu/snap) ----
+# ---- Product landing page (deployed to tools.laputa.icu) ----
 site/
 
-# ---- Internal development notes (not part of public docs) ----
+# ---- Internal development notes / prototype archives (not published) ----
+_archive/
+docs/_*
 docs/04-测试记录.md
 docs/07-开源发布清单.md
 docs/01-现有代码分析.md
 docs/02-工程架构与实施计划.md
 docs/03-设置中心规格映射.md
 docs/05-打包定制说明.md
+
+# ---- Legacy Python tree (v2.x, kept in history, not in the working tree) ----
+desktop/
+installer/
+scripts/

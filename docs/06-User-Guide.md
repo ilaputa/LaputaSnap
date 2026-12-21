@@ -1,4 +1,4 @@
-# LaputaSnap User Guide (v2.3.2)
+# LaputaSnap User Guide (v3.0.0)
 
 > [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/snap/)
 
@@ -17,8 +17,8 @@ Pick either build:
 
 | Build | How to use | Data location |
 |---|---|---|
-| Installer `LaputaSnap-Setup-x64.exe` | Run it, choose the install folder and optional desktop shortcut | User directories such as `%APPDATA%\LaputaSnap` |
-| Portable `LaputaSnap-Portable-x64.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
+| Installer `LaputaSnap-Setup-x64-v3.0.0.exe` | Run it, confirm the folder (default `D:\Program Files\LaputaSnap`) | User directories such as `%APPDATA%\LaputaSnap` |
+| Portable `LaputaSnap-Portable-x64-v3.0.0.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
 
 After launch the app lives in the **system tray** (dark icon at bottom right).
 Left-click the tray icon to open the main window, right-click for capture,
@@ -170,12 +170,14 @@ WebView2 SDK used by the app. Press F1 again; if it repeats, repair/update the
 white screen immediately — it never gets stuck.
 
 **Q: The OCR button produces nothing.**
-No OCR engine is bundled in this release; the UI explicitly says "not
-configured" and never returns fake results.
+OCR now runs offline through the Windows built-in Windows.Media.Ocr engine, so no
+download is needed. If the panel says no OCR language is available, install the
+matching OCR language pack in Windows settings (optional feature) and try again.
 
 **Q: "Check for updates" says the service is not configured.**
-The online update service is not connected; the app does not fake "you're up to
-date". Check the project Releases page for new versions.
+That message is gone in v3.0.0: the app reads GitHub Releases directly, checks
+silently once at startup, falls back to the releases/latest redirect when the
+GitHub API is rate-limited, and never fakes "you're up to date".
 
 **Q: The region box flickers or feels slow inside a browser.**
 Detection uses UIA web-content candidates plus z-order enumeration with

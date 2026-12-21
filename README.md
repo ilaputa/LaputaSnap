@@ -9,13 +9,14 @@
   [English](README.md) | [简体中文](README.zh-CN.md) · [User Guide](docs/06-User-Guide.md) · [Landing page](https://tools.laputa.icu/snap/) · https://www.laputa.icu
 </p>
 
-**LaputaSnap** is a desktop screenshot and annotation tool for Windows: hit a
+**LaputaSnap** is a desktop screenshot and annotation tool for Windows: press a
 global hotkey, drag a region (or let it detect windows and web-page blocks),
-then annotate, pixelate, pin to screen, save or copy — without uploading
-anything.
+then annotate, pixelate, pin to screen, save or copy — everything stays on your
+machine, nothing is uploaded.
 
-Current version: **v2.3.2**, built with Python + pywebview (Edge WebView2),
-packaged and tested on Windows x64.
+Current version: **v3.0.0**, rewritten in **C# (WinForms) on .NET Framework
+4.8 with an embedded WebView2 user interface**. The previous Python + pywebview
+implementation lives in `v2.x` tags and releases.
 
 ---
 
@@ -24,12 +25,17 @@ packaged and tested on Windows x64.
 | Area | Capabilities |
 |---|---|
 | **Capture** | Global hotkeys, fullscreen / region / window capture, frozen-screen overlay, automatic window & web-content region detection (UIA), size labels, magnifier and pixel hints, multi-monitor, high-DPI, optional mouse pointer, delayed capture, double-click the capture to finish and copy |
-| **Annotation** | Arrow, speech bubble with draggable tail, step numbers, rectangle / ellipse / rounded square, curved arrow, polyline, pen, highlighter, eraser, mosaic / Gaussian blur / solid block; configurable color, stroke width, font size, font family, fill & outline; undo / redo / delete / clear |
+| **Annotation** | Arrow, speech bubble with a draggable tail, step numbers, rectangle / ellipse / rounded square, curved arrow, polyline, pen, highlighter, eraser, mosaic / Gaussian blur / solid block; configurable color, stroke width, font size, font family, fill & outline; undo / redo / delete / clear |
 | **Output** | PNG / JPG / WebP, clipboard as PNG, filename templates `{prefix} {time} {date}`, automatic `(1)(2)(3)` collision suffixes, date folders, export preview, auto-copy / open folder after export, original resolution |
 | **Pin to screen** | Independent always-on-top borderless layered windows, drag, wheel zoom, double-click to restore 100%, multiple pins, border / shadow / position memory, close confirmation |
+| **OCR** | Built-in offline OCR through Windows.Media.Ocr — no network, no extra download; detected text is shown as a selectable panel next to the capture |
 | **Settings** | Eight sections — General, Interface, Screenshot, Pin, Output, Control, Update, About; applied instantly and persisted |
-| **Language & theme** | 16 interface languages with one-click switch (auto by system), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars, theme accent colour (8 presets + custom picker) synced across the editor, screenshot box and F1 selection box |
-| **OS integration** | System tray, minimize-to-tray on close, launch at startup, customizable global hotkeys with conflict detection, recent capture history |
+| **Language & theme** | **16 interface languages** with one-click switch (auto by system language), light / dark / system theme, UI scaling, toolbar size and icon size, smart centred main & secondary toolbars, theme accent colour (8 presets + custom picker) synced across the editor, screenshot box and F1 selection box |
+| **OS integration** | System tray, minimize-to-tray on close, launch at startup, customizable global hotkeys with conflict detection, recent capture history, update check against GitHub Releases (automatic on startup, cached) |
+
+The 16 interface languages: 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch,
+Français, Español, Italiano, Português, Nederlands, Polski, Русский, Türkçe,
+Tiếng Việt, Bahasa Indonesia.
 
 Default global hotkeys:
 
@@ -57,84 +63,117 @@ Annotation keys: `V` Select, `A` Arrow, `B` Bubble, `N` Step, `R` Rectangle,
 Prebuilt binaries are published on **GitHub Releases** (only source lives in
 Git):
 
-- `LaputaSnap-Setup-x64.exe` — installer, ~28 MB
-- `LaputaSnap-Portable-x64.zip` — portable build, ~20 MB, settings written to
-  `data/` next to the executable
+- `LaputaSnap-Setup-x64-v3.0.0.exe` — installer, **~1.1 MB**
+- `LaputaSnap-Portable-x64-v3.0.0.zip` — portable build, **~1.0 MB**, settings
+  written to `data/` next to the executable
 
-Requirements: Windows 10/11 x64 and **Microsoft Edge WebView2 Runtime**
-(usually preinstalled on Windows 11).
+Why so small: the application is a single ~180 KB native executable plus the
+front-end assets; there is no bundled runtime and no Python interpreter.
 
-Build from source:
+**Requirements**
 
-```powershell
-python -m pip install pywebview mss pillow pystray keyboard pyinstaller
-python scripts\build_python.py    # portable build + zip
-python scripts\build_setup.py     # installer exe
-```
+| | |
+|---|---|
+| OS | Windows 10 (1809 or later) / Windows 11, x64 |
+| Framework | .NET Framework 4.8 — built into Windows 10 1903+ and Windows 11 |
+| WebView2 | Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most updated Windows 10 machines). If it is missing, the app tells you and links to the official installer |
+
+The installer defaults to `D:\Program Files\LaputaSnap` and its interface is in
+English. Choose your own directory on the first page if you prefer; the portable
+build needs no installation at all.
+
+**Install** — run the setup, confirm the directory, done. Then press `F1`.
+**Update** — Settings → Update checks GitHub Releases automatically on startup
+and shows a download button when a newer tag exists.
 
 ---
 
-## 🏗 Project Structure
+## 🏗 Build from Source
+
+No Visual Studio and no .NET SDK are required: the project is compiled with the
+C# compiler that ships inside .NET Framework.
+
+```powershell
+# 1) compile + assemble the portable folder (out\LaputaSnap)
+powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
+
+# 2) build the portable zip and the setup exe (dist\)
+powershell -NoProfile -ExecutionPolicy Bypass -File build\package.ps1
+```
+
+`build.ps1` calls
+`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` with
+`/langversion:5 /platform:x64 /target:winexe`; `package.ps1` zips the portable
+folder and embeds the same payload into a self-contained installer
+(`build\installer\Setup.cs`).
 
 ```
 LaputaSnap/
-├── frontend/
-│   ├── index.html              # Editor, Settings, native bridge
-│   ├── pin.html               # Pinned-image window page
-│   ├── i18n/                  # i18n runtime + en-US dictionary (~420 entries)
-│   └── assets/                # Logo, tray icons, vendored Tailwind
-├── desktop/
-│   ├── run.py                 # Entry point
-│   └── app/                   # Native layer
-│       ├── main.py            # Window lifecycle, taskbar/tray, first-frame guards
-│       ├── api.py             # Native API exposed to the front end
-│       ├── region_overlay.py  # Frozen-screen overlay, UIA detection, merged repaint
-│       ├── pin_window.py      # GDI layered pin window
-│       ├── capture.py / output.py / config.py / paths.py
-│       ├── input_sys.py       # Global hotkeys, tray
-│       └── i18n.py / ocr.py
-├── installer/                 # Installer build sources
-├── scripts/                   # Build, icon and i18n extraction scripts
-└── docs/                      # Guides and release checklist
+├── src/                        # C# native layer (WinForms, no designer files)
+│   ├── Program.cs              # Entry point, single instance, runtime bootstrap
+│   ├── MainForm.cs             # Main window hosting WebView2, settings page, tray
+│   ├── RegionSelect.cs         # Frozen-screen overlay, UIA detection, selection
+│   ├── PinForm.cs              # Layered always-on-top pin windows
+│   ├── Api.cs                  # Native API exposed to the front end (JSON bridge)
+│   ├── Bridge.cs               # window.__TAURI_INTERNALS__ compatibility bridge
+│   ├── ScreenCapture.cs        # DPI-aware GDI capture, cursor, monitor info
+│   ├── OutputService.cs        # PNG/JPG/WebP encode, templates, clipboard
+│   ├── OcrService.cs           # Windows.Media.Ocr wrapper
+│   ├── HotkeyHook.cs/Hotkeys.cs# WH_KEYBOARD_LL global hotkeys
+│   ├── Config.cs/AppPaths.cs   # Settings persistence, portable vs installed paths
+│   ├── I18n.cs/Json.cs/Logger.cs/Native.cs/PinIcons.cs/PinShadow.cs
+│   └── res/                    # app.ico, native i18n table, OCR helper script
+├── frontend/                   # UI (HTML/CSS/JS, runs inside WebView2)
+│   ├── index.html              # Editor + settings centre + native bridge
+│   ├── pin.html                # Pinned-image window page
+│   ├── i18n/                   # Runtime + 16 language dictionaries
+│   └── assets/                 # Logo, tray icons, fonts, vendored Tailwind
+├── lib/                        # Microsoft.Web.WebView2 SDK assemblies
+├── build/                      # build.ps1, package.ps1, installer sources, icons
+└── docs/                       # User guides
 ```
 
 ## 🔧 Implementation Notes
 
-- **Frozen overlay**: `mss` grabs BGRA frames drawn through
-  `UpdateLayeredWindow`; `WM_MOUSEMOVE` / `WM_TIMER` drive a 16 ms merged
-  repaint for smooth ~60 fps feedback.
-- **Region detection**: z-order window enumeration plus UIA web-content
-  candidates, with tolerance and hysteresis so moving the mouse never makes
-  the dimming area jump.
-- **Pin windows**: independent layered windows via `CreateDIBSection` +
-  `UpdateLayeredWindow`; each module uses private `ctypes.WinDLL` handles to
-  avoid shared `argtypes` collisions.
-- **16-language UI**: Chinese source strings in the front end are replaced at
-  runtime by a `MutationObserver` with placeholder matching; the native tray
-  menu and system messages refresh in sync. Language names are shown in their
-  own language, without country labels. Switching takes effect immediately and
-  persists.
-- **Startup robustness**: the editor is shown only after image decode + double
-  rAF; native side adds first-frame confirmation, watchdog cancellation,
-  three-layer Esc fallback and bridge re-navigation to avoid a stuck white screen.
+- **UI in WebView2, logic in C#**: the whole interface is the same HTML/CSS/JS
+  front end as v2, but the native layer is now C#. A small bridge fakes
+  `window.__TAURI_INTERNALS__` so the existing front-end code calls native
+  methods through the WebView2 `postMessage`/`WebMessageReceived` channel.
+- **Single small executable**: `/target:winexe` with `/platform:x64`; icons are
+  embedded as a resource, hotkeys use a low-level keyboard hook
+  (`WH_KEYBOARD_LL`) so `F1` is captured without stealing it system-wide.
+- **Frozen overlay**: the screen is grabbed once into a bitmap and painted on a
+  borderless full-screen window; UIA window/web-content candidates are filtered
+  with tolerance and hysteresis so the highlighted box never flickers.
+- **Pin windows**: per-window `CreateDIBSection` + `UpdateLayeredWindow` with a
+  soft GDI shadow; each pin keeps its own zoom and position.
+- **Offline OCR**: Windows.Media.Ocr through WinRT, no model download; the panel
+  stays empty with an explicit message when the OCR language pack is missing.
+- **16-language UI**: Chinese source strings are replaced at runtime from the
+  selected dictionary; the native tray menu and system messages follow the same
+  setting. Language names are shown in their own language.
+- **Update check**: reads `api.github.com/repos/ilaputa/LaputaSnap/releases/latest`
+  and, when the API is rate-limited, falls back to the
+  `releases/latest` redirect. Results are cached (6 h on success, 2 min on
+  failure) so the app never hammers GitHub.
 
 ## ⚠️ Known Limitations
 
 - **Windows x64 only** (depends on WebView2 and Win32 layered windows).
-- **OCR** is still not bundled; the UI clearly says "not configured" and never
-  returns fake results. The **update checker** now reads the latest GitHub
-  Release and links to the download page.
-- On a few machines, an incompatible pywebview WebView2 SDK / Runtime pair may
-  occasionally report "JS bridge not ready, capture cancelled". Restarting the
-  app or repairing the Microsoft Edge WebView2 Runtime resolves it.
-- An early experimental Rust/Tauri implementation is kept locally; it is
-  unbuilt and is not part of this repository or the shipped application.
+- **WebView2 Runtime required**: it ships with Windows 11 and updated Windows 10,
+  but a clean offline install of an old Windows 10 build may need the Evergreen
+  runtime installed once.
+- OCR quality depends on the OCR language packs installed in Windows.
+- An early experimental Rust/Tauri implementation and an earlier WinUI 3
+  prototype are kept locally; neither is part of this repository or the shipped
+  application.
 
 ## 📚 Documentation
 
 | Document | Contents |
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | Install, capture, annotate, pin, settings, hotkeys, FAQ |
+| [Release notes v3.0.0](RELEASE_NOTES_v3.0.0.md) | What changed in the rewrite (English + 中文) |
 | [Product page & guide](https://tools.laputa.icu/snap/) | Official bilingual page with full guide and FAQ |
 | [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Third-party notices](THIRD_PARTY_NOTICES.md) | Collaboration |
 

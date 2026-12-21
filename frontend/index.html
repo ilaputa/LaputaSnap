@@ -2,30 +2,52 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <!-- 桌面端（WebView2）第一帧就锁死：编辑/待机界面互斥，任何界面都不例外 -->
+  <script id="ls-native-boot">
+    try { if (window.chrome && window.chrome.webview) document.documentElement.classList.add('ls-native'); } catch (e) {}
+  </script>
+  <style id="ls-native-hide-demo">
+    html.ls-native body { background: #F2F2F7 !important; }
+    /* 编辑工具条 / 选区框 / 标注画布：只有真正截图进入编辑态（ls-capture）时才允许出现，
+       否则停在设置页或待机时会露出上一次的示例标注 */
+    html.ls-native:not(.ls-capture) #toolbarWrapper,
+    html.ls-native:not(.ls-capture) #overlayLayer,
+    html.ls-native:not(.ls-capture) #selectionBox,
+    html.ls-native:not(.ls-capture) #annotationCanvas,
+    html.ls-native:not(.ls-capture) #desktopCaptureHost { display: none !important; }
+    /* 设置中心固定品牌蓝：主题色只改截图界面的边框/线条，设置界面本身配色不变 */
+    #settingsPanel {
+      --ls-accent: #2563EB !important;
+      --ls-accent-soft: #E7EFFD !important;
+      --settings-brand: #2563EB !important;
+      --settings-brand-soft: #E7EFFD !important;
+    }
+  </style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SnapPro · 现代截图与智能标注视觉原型</title>
+  <title>LaputaSnap · 轻量快速的 Windows 截图与标注工具</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <script src="assets/vendor/tailwind.js"></script>
-  <!-- 多语言：本地词典 + DOM 翻译运行时（必须在主脚本之前加载） -->
-  <script src="i18n/id-ID.js"></script>
-  <script src="i18n/de-DE.js"></script>
+  <!-- 只预载英文兜底词典，其余语言切换时按需加载（省掉 ~470KB 启动解析） -->
   <script src="i18n/en-US.js"></script>
-  <script src="i18n/es-ES.js"></script>
-  <script src="i18n/fr-FR.js"></script>
-  <script src="i18n/it-IT.js"></script>
-  <script src="i18n/ja-JP.js"></script>
-  <script src="i18n/ko-KR.js"></script>
-  <script src="i18n/nl-NL.js"></script>
-  <script src="i18n/pl-PL.js"></script>
-  <script src="i18n/pt-PT.js"></script>
-  <script src="i18n/ru-RU.js"></script>
-  <script src="i18n/tr-TR.js"></script>
-  <script src="i18n/vi-VN.js"></script>
-  <script src="i18n/zh-TW.js"></script>
   <script src="i18n/i18n.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <script>
+    /* 语言包按需加载：src="i18n/<lang>.js" 只加载一次；zh-CN 是源语言无需加载 */
+    (function () {
+      var loaded = { 'zh-CN': 1, 'en-US': 1 };
+      window.LaputaEnsureLocale = function (lang) {
+        if (!lang || loaded[lang]) return Promise.resolve(lang);
+        if (window.__LAPUTA_I18N__ && window.__LAPUTA_I18N__[lang]) { loaded[lang] = 1; return Promise.resolve(lang); }
+        return new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = 'i18n/' + lang + '.js';
+          s.onload = function () { loaded[lang] = 1; resolve(lang); };
+          s.onerror = function () { resolve('en-US'); };
+          document.head.appendChild(s);
+        });
+      };
+    })();
+  </script>
   <style>
     :root {
       --bg-app: #0f172a;
@@ -39,6 +61,7 @@
       --divider-color: #e2e8f0;
       --accent-blue: #2563eb;
       --ls-accent: #2563EB; /* 主题强调色：由设置 interface.accentColor 驱动，F1 选区框/编辑器框/设置品牌色共用 */
+      --ls-accent-rgb: 37 99 235; /* 同一主题色的 RGB 分量，用于发光阴影 */
     }
 
     .theme-dark {
@@ -115,6 +138,13 @@
        切换工具只替换二级栏里的控件内容，不改变二级栏高度，
        主工具栏的位置因此保持不动，不会随工具切换上下跳动。 */
     #toolbarWrapper {
+      align-items: flex-end;
+    }
+    /* 靠边自适应：偏左时主/副菜单都左对齐，偏右时都右对齐（不是各自贴住容器一端） */
+    #toolbarWrapper.tb-left {
+      align-items: flex-start;
+    }
+    #toolbarWrapper.tb-right {
       align-items: flex-end;
     }
     /* 智能居中：主菜单与副菜单围绕同一条中心轴对齐，
@@ -510,17 +540,6 @@
     .settings-confirm-msg { font-size: 12px; color: var(--settings-muted); margin: 10px 0 18px; line-height: 1.6; }
     .settings-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
-    /* 主界面设置入口按钮（不干扰原有工具栏） */
-    #settingsLauncher {
-      position: fixed; right: 14px; bottom: 14px; z-index: 60;
-      height: 34px; padding: 0 14px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,.18);
-      background: rgba(15,23,42,.82); color: #fff;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-      backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.3);
-      display: flex; align-items: center; gap: 6px;
-    }
-    #settingsLauncher:hover { background: #1d4ed8; }
     /* 文字/气泡输入框只负责接收键盘与输入法，文字本身实时画在截图画布上 */
     /* 工具栏按钮点击后不残留焦点框（取消/关闭后再次截图时不会出现方框） */
     #toolbarWrapper button:focus,
@@ -539,203 +558,125 @@
       box-shadow: none !important;
     }
   </style>
+  <!-- ===================================================================
+       LaputaSnap · Aurora Glass 视觉层（纯 CSS，HTML 结构与所有 JS 逻辑零改动）
+       科技 / 大气 / 苹果风：深空极光底 + 玻璃拟态面板 + 发丝级描边 + SF 字体
+       =================================================================== -->
+  <style id="ls-aurora-theme">
+    :root {
+      --ls-bg: #05070C;
+      --ls-ink: #E9EDF5;
+      --ls-ink-2: #AEB9C9;
+      --ls-ink-3: #7C8798;
+      --ls-line: rgba(255, 255, 255, 0.09);
+      --ls-line-strong: rgba(255, 255, 255, 0.16);
+      --ls-glass: rgba(17, 21, 31, 0.66);
+      --ls-glass-2: rgba(24, 29, 42, 0.78);
+      --ls-apple-blue: #0A84FF;
+    }
+
+    html, body {
+      background: var(--ls-bg) !important;
+      color: var(--ls-ink);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                   "PingFang SC", "Microsoft YaHei UI", "Segoe UI Variable", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.006em;
+    }
+
+    /* ---------- 截图编辑层背景：截图按原屏幕坐标落位，底色保持纯黑 ---------- */
+    html.ls-capture,
+    html.ls-capture body {
+      background: #0b0b0c !important;
+    }
+
+  /* ===== 设置页：macOS 系统设置风格（浅色） ===== */
+  #settingsPanel { --settings-bg:#F2F2F7; --settings-card:#FFFFFF; --settings-text:#1D1D1F;
+                   --settings-muted:#6E6E73; --settings-line:#E3E3E8; --settings-nav-hover:#E9E9EF;
+                   --settings-brand:#0A84FF; --settings-brand-soft:rgba(10,132,255,.14); }
+  #settingsPanel .settings-window {
+    background:#F2F2F7; border-radius:12px; overflow:hidden;
+    border:1px solid rgba(0,0,0,.10);
+    box-shadow:0 28px 70px rgba(0,0,0,.32), 0 2px 8px rgba(0,0,0,.10);
+  }
+  #settingsPanel .settings-titlebar {
+    background:rgba(246,246,248,.92); border-bottom:1px solid #D9D9E0;
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  #settingsPanel .settings-brand-name { color:#1D1D1F; font-weight:600; letter-spacing:.01em; }
+  #settingsPanel .settings-brand-sub { color:#8A8A8E; }
+  #settingsPanel .settings-icon-btn { color:#6E6E73; border-radius:7px; }
+  #settingsPanel .settings-icon-btn:hover { background:#E4E4EA; color:#1D1D1F; }
+
+  #settingsPanel .settings-body { background:#F2F2F7; }
+  #settingsPanel .settings-nav {
+    background:rgba(236,236,241,.86); border-right:1px solid #DCDCE2; padding:10px 8px;
+  }
+  #settingsPanel .settings-nav-item { border-radius:7px; color:#3A3A3C; }
+  #settingsPanel .settings-nav-item:hover { background:#E4E4EA; }
+  #settingsPanel .settings-nav-item.active {
+    background:#FFFFFF; color:#0A84FF; font-weight:600;
+    box-shadow:0 1px 2px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.04);
+  }
+
+  #settingsPanel .settings-content { background:#F2F2F7; }
+  #settingsPanel .settings-view-title { color:#1D1D1F; letter-spacing:-.01em; }
+  #settingsPanel .settings-view-desc { color:#8A8A8E; }
+
+  /* 分组卡片：白底 + 可见细边 + 极轻投影（macOS 列表组） */
+  #settingsPanel .settings-group {
+    background:#FFFFFF; border:1px solid #E1E1E7; border-radius:10px;
+    box-shadow:0 1px 2px rgba(0,0,0,.05); overflow:hidden;
+  }
+  #settingsPanel .settings-group-title {
+    color:#8A8A8E; font-size:11.5px; letter-spacing:.04em; text-transform:none;
+    background:transparent; border-bottom:1px solid #EDEDF1;
+  }
+  #settingsPanel .settings-group-title + .settings-row { border-top:0; }
+  #settingsPanel .settings-row { border-top:1px solid #EDEDF1; min-height:54px; }
+  #settingsPanel .settings-row:hover { background:#FAFAFC; }
+  #settingsPanel .settings-row-label { color:#1D1D1F; font-weight:500; }
+  #settingsPanel .settings-row-help { color:#8A8A8E; }
+
+  /* 控件：原生风格输入框 / 下拉 / 开关 */
+  #settingsPanel select, #settingsPanel input[type="text"], #settingsPanel input[type="number"] {
+    background:#FFFFFF; color:#1D1D1F; border:1px solid #D5D5DC; border-radius:7px; height:28px;
+    box-shadow:0 1px 1px rgba(0,0,0,.03);
+  }
+  #settingsPanel select:focus, #settingsPanel input:focus {
+    outline:none; border-color:#0A84FF; box-shadow:0 0 0 3px rgba(10,132,255,.18);
+  }
+  #settingsPanel .settings-slider-track { background:#D6D6DD; }
+  #settingsPanel .settings-slider-track::before { box-shadow:0 1px 3px rgba(0,0,0,.28); }
+  #settingsPanel .settings-switch input:checked + .settings-slider-track { background:#34C759; }
+  #settingsPanel .settings-btn {
+    background:#FFFFFF; border:1px solid #D5D5DC; color:#1D1D1F; border-radius:7px;
+    box-shadow:0 1px 1px rgba(0,0,0,.04);
+  }
+  #settingsPanel .settings-btn:hover { background:#F5F5F8; }
+  #settingsPanel .settings-btn.danger { background:#FF3B30; border-color:#FF3B30; color:#fff; }
+
+  #settingsPanel .settings-statusbar {
+    background:rgba(246,246,248,.94) !important; border-top:1px solid #DCDCE2 !important;
+    color:#8A8A8E !important;
+  }
+
+  /* 深色主题仍然协调 */
+  #settingsPanel[data-settings-theme="dark"] { --settings-bg:#1C1C1E; --settings-card:#2C2C2E; --settings-text:#F2F2F7; --settings-muted:#98989D; --settings-line:#3A3A3C; }
+  #settingsPanel[data-settings-theme="dark"] .settings-window { background:#1C1C1E; border-color:rgba(255,255,255,.10); }
+  #settingsPanel[data-settings-theme="dark"] .settings-group { background:#2C2C2E; border-color:#3A3A3C; }
+  #settingsPanel[data-settings-theme="dark"] .settings-row { border-top-color:#3A3A3C; }
+  #settingsPanel[data-settings-theme="dark"] .settings-nav { background:#232325; border-right-color:#3A3A3C; }
+  #settingsPanel[data-settings-theme="dark"] .settings-nav-item.active { background:#3A3A3C; color:#0A84FF; }
+  #settingsPanel[data-settings-theme="dark"] .settings-titlebar { background:#232325; border-bottom-color:#3A3A3C; }
+</style>
+
 </head>
 <body class="w-screen h-screen relative overflow-hidden">
 
-  <!-- 顶部演示控制台（方便切换背景桌面场景与工具栏深浅主题） -->
-  <header class="fixed top-3 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 text-slate-100 border border-slate-700/80 shadow-xl backdrop-blur-md text-xs">
-    <div class="flex items-center gap-1.5 pr-2 border-r border-slate-700">
-      <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
-      <span class="font-semibold tracking-tight">SnapPro 视觉原型</span>
-    </div>
-
-    <span class="text-slate-400 hidden sm:inline">桌面场景：</span>
-    <div class="flex items-center bg-slate-800 rounded-md p-0.5">
-      <button onclick="switchScene('dashboard')" id="scene-dashboard" class="px-2 py-1 rounded text-[11px] font-medium bg-blue-600 text-white transition">产品数据看板</button>
-      <button onclick="switchScene('code')" id="scene-code" class="px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:text-white transition">代码与日志</button>
-      <button onclick="switchScene('doc')" id="scene-doc" class="px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:text-white transition">技术规格文档</button>
-    </div>
-
-    <div class="h-4 w-[1px] bg-slate-700 mx-0.5"></div>
-
-    <button onclick="toggleToolbarTheme()" id="themeToggleBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium transition cursor-pointer">
-      <span id="themeIcon">☀️</span>
-      <span id="themeLabel">浅色工具栏</span>
-    </button>
-
-    <button onclick="resetDemoAnnotations()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition cursor-pointer">
-      恢复示例标注
-    </button>
-  </header>
-
-  <!-- 模拟底层桌面应用画面 -->
-  <main id="desktopWallpaper" class="w-full h-full relative overflow-hidden">
-    <!-- 场景 1：SaaS 产品数据看板 -->
-    <div id="content-dashboard" class="w-full h-full bg-slate-100 text-slate-800 p-8 pt-16 flex flex-col gap-5">
-      <div class="max-w-6xl w-full mx-auto bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col">
-        <!-- 模拟应用顶栏 -->
-        <div class="h-12 px-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-          <div class="flex items-center gap-3">
-            <div class="flex gap-1.5">
-              <span class="w-3 h-3 rounded-full bg-rose-400"></span>
-              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-            </div>
-            <span class="text-xs font-semibold text-slate-700 ml-2">CloudPulse 实时可观测性控制台 · 生产集群 (ap-southeast-1)</span>
-          </div>
-          <div class="flex items-center gap-2 text-xs text-slate-500">
-            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">● 节点健康 99.98%</span>
-            <span class="mono text-[11px] bg-slate-100 px-2 py-0.5 rounded border border-slate-200">v2.14.0-rc3</span>
-          </div>
-        </div>
-
-        <!-- 模拟看板主体 -->
-        <div class="p-6 grid grid-cols-12 gap-5 flex-1">
-          <!-- 左侧指标卡 -->
-          <div class="col-span-4 flex flex-col gap-4">
-            <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/50">
-              <div class="text-xs text-slate-500 font-medium">OCR 推理平均耗时 (P95)</div>
-              <div class="mt-1 flex items-baseline gap-2">
-                <span class="text-2xl font-bold text-slate-900 mono">42.8 ms</span>
-                <span class="text-xs font-medium text-emerald-600">↓ 18.4%</span>
-              </div>
-              <div class="mt-2 text-[11px] text-slate-500">ONNX Runtime · FP16 量化加速已开启</div>
-            </div>
-
-            <div class="p-4 rounded-lg border border-slate-200 bg-white flex-1">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-700">核心模块状态</span>
-                <span class="text-[11px] text-blue-600 font-medium">查看详情</span>
-              </div>
-              <div class="space-y-2.5 text-xs">
-                <div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-100">
-                  <span class="font-medium text-slate-700">DXGI 桌面帧捕获</span>
-                  <span class="mono text-[11px] text-emerald-600 font-semibold">144 FPS</span>
-                </div>
-                <div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-100">
-                  <span class="font-medium text-slate-700">DBNet 文本区域检测</span>
-                  <span class="mono text-[11px] text-blue-600 font-semibold">16.2 ms</span>
-                </div>
-                <div class="flex items-center justify-between p-2 rounded bg-amber-50/70 border border-amber-200/80">
-                  <span class="font-medium text-amber-900">多屏高 DPI 缩放映射</span>
-                  <span class="mono text-[11px] text-amber-700 font-semibold">150% 缩放</span>
-                </div>
-                <div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-100">
-                  <span class="font-medium text-slate-700">剪贴板图像编码器</span>
-                  <span class="mono text-[11px] text-slate-600">PNG / DIB</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 右侧配置与图表 -->
-          <div class="col-span-8 flex flex-col gap-4">
-            <div class="p-4 rounded-lg border border-slate-200 bg-white">
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <h3 class="text-sm font-semibold text-slate-800">区域识别吞吐量与准确率监控</h3>
-                  <p class="text-xs text-slate-500">支持中英混排、代码片段、表格结构与公式快速提取</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium border border-blue-100">实时采样中</span>
-              </div>
-              <!-- 模拟柱状趋势图 -->
-              <div class="h-32 flex items-end gap-2 pt-4 px-2 border-b border-slate-100">
-                <div class="flex-1 bg-blue-100 rounded-t h-[45%]"></div>
-                <div class="flex-1 bg-blue-200 rounded-t h-[62%]"></div>
-                <div class="flex-1 bg-blue-200 rounded-t h-[54%]"></div>
-                <div class="flex-1 bg-blue-300 rounded-t h-[74%]"></div>
-                <div class="flex-1 bg-blue-400 rounded-t h-[68%]"></div>
-                <div class="flex-1 bg-blue-500 rounded-t h-[86%]"></div>
-                <div class="flex-1 bg-blue-500 rounded-t h-[79%]"></div>
-                <div class="flex-1 bg-blue-600 rounded-t h-[94%]"></div>
-                <div class="flex-1 bg-blue-500 rounded-t h-[82%]"></div>
-                <div class="flex-1 bg-blue-400 rounded-t h-[71%]"></div>
-                <div class="flex-1 bg-blue-600 rounded-t h-[91%]"></div>
-                <div class="flex-1 bg-emerald-500 rounded-t h-[97%]"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-slate-400 mono mt-2">
-                <span>10:00</span>
-                <span>10:30</span>
-                <span>11:00</span>
-                <span>11:30</span>
-                <span>12:00</span>
-                <span>12:30 (峰值 99.4%)</span>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70 flex-1">
-              <div class="text-xs font-semibold text-slate-700 mb-2">最近识别任务队列 (AppID: snp_98a72f01)</div>
-              <table class="w-full text-left text-xs">
-                <thead>
-                  <tr class="text-slate-400 border-b border-slate-200">
-                    <th class="pb-1.5 font-medium">任务 ID</th>
-                    <th class="pb-1.5 font-medium">截图分辨率</th>
-                    <th class="pb-1.5 font-medium">检测引擎</th>
-                    <th class="pb-1.5 font-medium">置信度</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200/70 text-slate-700">
-                  <tr>
-                    <td class="py-2 mono">#OCR-8841</td>
-                    <td class="py-2 mono">1280 × 720</td>
-                    <td class="py-2">RapidOCR-ch_PP-OCRv4</td>
-                    <td class="py-2 text-emerald-600 font-semibold mono">99.6%</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 mono">#OCR-8842</td>
-                    <td class="py-2 mono">860 × 520</td>
-                    <td class="py-2">System-Vision-Native</td>
-                    <td class="py-2 text-emerald-600 font-semibold mono">98.9%</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 场景 2：代码编辑器 -->
-    <div id="content-code" class="hidden w-full h-full bg-[#1e1e1e] text-slate-200 p-8 pt-16 flex flex-col">
-      <div class="max-w-5xl w-full mx-auto rounded-xl border border-zinc-700 bg-[#252526] shadow-2xl overflow-hidden flex-1 flex flex-col">
-        <div class="h-10 px-4 bg-[#2d2d2d] border-b border-zinc-700 flex items-center justify-between text-xs text-zinc-400">
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 bg-[#1e1e1e] text-zinc-100 rounded-t border-t-2 border-blue-500 mono">bezier_arrow.ts</span>
-            <span class="px-2.5 py-1 mono">ocr_worker.rs</span>
-          </div>
-          <span class="mono text-[11px]">UTF-8 · TypeScript 5.8</span>
-        </div>
-        <div class="p-6 mono text-xs leading-6 overflow-hidden flex-1 bg-[#1e1e1e]">
-          <div><span class="text-zinc-500">01</span>  <span class="text-purple-400">export interface</span> <span class="text-emerald-300">CurvedArrowAnnotation</span> {</div>
-          <div><span class="text-zinc-500">02</span>    id: <span class="text-sky-300">string</span>;</div>
-          <div><span class="text-zinc-500">03</span>    start: <span class="text-emerald-300">Point</span>;      <span class="text-zinc-500">// 起点坐标 (P0)</span></div>
-          <div><span class="text-zinc-500">04</span>    control: <span class="text-emerald-300">Point</span>;    <span class="text-zinc-500">// 二次贝塞尔控制点 (P1 - 决定弯曲弧度)</span></div>
-          <div><span class="text-zinc-500">05</span>    end: <span class="text-emerald-300">Point</span>;        <span class="text-zinc-500">// 箭头终点坐标 (P2)</span></div>
-          <div><span class="text-zinc-500">06</span>    strokeColor: <span class="text-sky-300">string</span>;</div>
-          <div><span class="text-zinc-500">07</span>    strokeWidth: <span class="text-sky-300">number</span>;</div>
-          <div><span class="text-zinc-500">08</span>  }</div>
-          <div class="mt-2"><span class="text-zinc-500">09</span>  <span class="text-purple-400">export function</span> <span class="text-amber-300">computeArrowHeadAngle</span>(control: <span class="text-emerald-300">Point</span>, end: <span class="text-emerald-300">Point</span>): <span class="text-sky-300">number</span> {</div>
-          <div><span class="text-zinc-500">10</span>    <span class="text-zinc-500">// 曲线在 t=1 处的切线方向即向量 (P2 - P1)</span></div>
-          <div><span class="text-zinc-500">11</span>    <span class="text-purple-400">return</span> Math.<span class="text-amber-200">atan2</span>(end.y - control.y, end.x - control.x);</div>
-          <div><span class="text-zinc-500">12</span>  }</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 场景 3：技术规格文档 -->
-    <div id="content-doc" class="hidden w-full h-full bg-stone-100 text-stone-800 p-8 pt-16 flex flex-col">
-      <div class="max-w-4xl w-full mx-auto bg-white rounded-xl border border-stone-200 shadow-sm p-8 flex-1">
-        <div class="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Architecture Specification · RFC-042</div>
-        <h2 class="text-xl font-bold text-stone-900">桌面端高帧率截图与离线 OCR 引擎架构规范</h2>
-        <p class="text-xs text-stone-500 mt-1 pb-4 border-b border-stone-200">修订日期：2026-12-16 · 状态：已评审通过</p>
-        <div class="mt-4 space-y-3 text-sm text-stone-700 leading-relaxed">
-          <p><strong>1. 多显示器与高 DPI 坐标归一化：</strong> 捕获全屏帧缓冲时，须通过系统监视器句柄获取每个屏幕的逻辑坐标与物理缩放比（ScaleFactor），确保局部放大镜像素采样 1:1 精确对齐。</p>
-          <p><strong>2. 矢量标注图层分离：</strong> 所有标注图形（矩形、弧形箭头、序号徽章、马赛克遮罩）均保存为独立矢量对象，支持二次选中拖拽、弧度控制点调节以及无损撤销重做。</p>
-          <p><strong>3. 离线识别流水线：</strong> 截取区域图像经灰度与二值化预处理后送入 RapidOCR（ONNX 推理会话），平均端到端延迟控制在 50ms 以内。</p>
-        </div>
-      </div>
-    </div>
-  </main>
 
   <!-- 截图全屏暗色遮罩层 (选区外区域压暗) -->
   <div id="overlayLayer" class="fixed inset-0 z-10 pointer-events-none">
@@ -747,7 +688,7 @@
   </div>
 
   <!-- 选区容器（明亮窗口 + 标注画布 + 8个缩放手柄） -->
-  <div id="selectionBox" class="fixed z-20 shadow-[0_0_0_1px_rgba(255,255,255,0.4)]" style="border:1.5px solid var(--ls-accent,#2563EB)">
+  <div id="selectionBox" class="fixed z-20" style="border:1.5px solid var(--ls-accent,#2563EB); box-shadow: 0 0 0 1px rgba(255,255,255,0.42), 0 0 4px rgba(var(--ls-accent-rgb,37 99 235) / 0.95), 0 0 12px rgba(var(--ls-accent-rgb,37 99 235) / 0.72), 0 0 22px rgba(var(--ls-accent-rgb,37 99 235) / 0.45), inset 0 0 0 1px rgba(255,255,255,0.34), inset 0 0 6px rgba(var(--ls-accent-rgb,37 99 235) / 0.55);">
     <!-- 选区尺寸与提示胶囊标签 -->
     <div id="dimensionBadge" class="absolute -top-7 left-0 flex items-center gap-2 px-2 py-0.5 rounded bg-slate-900/90 text-white text-[11px] mono border border-slate-700/80 shadow">
       <span id="sizeText">820 × 470 px</span>
@@ -827,31 +768,48 @@
         </button>
       </div>
 
-      <!-- 箭头样式：直线与弧形分组下拉，悬浮显示说明 -->
+      <!-- 线型：实线 / 虚线 / 点线 / 点划线（形状描边、箭头、连线共用） -->
+      <div id="lineStyleGroup" class="hidden items-center gap-1">
+        <div class="tool-divider"></div>
+        <div class="flex items-center bg-slate-200/70 dark:bg-zinc-800 rounded-md p-0.5 gap-0.5">
+          <button onclick="setLineStyle('solid')" data-linestyle="solid" class="linestyle-btn w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white transition cursor-pointer" title="实线">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/></svg>
+          </button>
+          <button onclick="setLineStyle('dash')" data-linestyle="dash" class="linestyle-btn w-7 h-7 rounded flex items-center justify-center hover:bg-white/60 dark:hover:bg-zinc-700 transition cursor-pointer" title="虚线">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4M11 12h4M19 12h2"/></svg>
+          </button>
+          <button onclick="setLineStyle('dot')" data-linestyle="dot" class="linestyle-btn w-7 h-7 rounded flex items-center justify-center hover:bg-white/60 dark:hover:bg-zinc-700 transition cursor-pointer" title="点线">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="10.5" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="21" cy="12" r="1.5"/></svg>
+          </button>
+          <button onclick="setLineStyle('dashdot')" data-linestyle="dashdot" class="linestyle-btn w-7 h-7 rounded flex items-center justify-center hover:bg-white/60 dark:hover:bg-zinc-700 transition cursor-pointer" title="点划线">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h6"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M15 12h6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 箭头样式：直线与弧形合并为一个下拉（分组显示） -->
       <div id="arrowOptionGroup" class="flex items-center gap-1">
         <div class="tool-divider"></div>
-        <label class="flex items-center gap-1" title="直线样式">
-          <svg class="w-4 h-4 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/></svg>
-          <select id="straightArrowSelect" class="h-7 rounded border border-slate-300/80 dark:border-zinc-700 bg-transparent px-1 text-[11px]" aria-label="直线样式" onchange="setArrowVariant(this.value)">
-            <option value="line">普通直线</option>
-            <option value="straight">直线箭头</option>
-            <option value="radialSolidStraight">放射实心</option>
-            <option value="radialHollowStraight">放射空心</option>
+        <label class="flex items-center gap-1" title="箭头样式：直线 / 弧形 / 放射大箭头">
+          <svg class="w-4 h-4 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18Q9 2 20 8"/><path d="m14 5 6 3-4 5"/></svg>
+          <select id="arrowVariantSelect" class="h-7 rounded border border-slate-300/80 dark:border-zinc-700 bg-transparent px-1 text-[11px]" aria-label="箭头样式" onchange="setArrowVariant(this.value)">
+            <optgroup label="直线">
+              <option value="line">普通直线</option>
+              <option value="straight" selected>直线箭头</option>
+              <option value="radialSolidStraight">放射实心（直线）</option>
+              <option value="radialHollowStraight">放射空心（直线）</option>
+            </optgroup>
+            <optgroup label="弧形">
+              <option value="curved">弧形箭头</option>
+              <option value="radialSolid">放射实心（弧形）</option>
+              <option value="radialHollow">放射空心（弧形）</option>
+            </optgroup>
           </select>
         </label>
-        <label class="flex items-center gap-1" title="弧形样式">
-          <svg class="w-4 h-4 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18Q9 2 20 8"/><path d="m14 5 6 3-4 5"/></svg>
-          <select id="curvedArrowSelect" class="h-7 rounded border border-slate-300/80 dark:border-zinc-700 bg-transparent px-1 text-[11px]" aria-label="弧形样式" onchange="setArrowVariant(this.value)">
-            <option value="curved">弧形箭头</option>
-            <option value="radialSolid">放射实心</option>
-            <option value="radialHollow">放射空心</option>
-          </select>
-        </label>
-        <button onclick="flipLastCurve()" id="flipCurveBtn" class="ml-1 w-7 h-7 rounded bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 flex items-center justify-center transition cursor-pointer" title="翻转曲线弯曲方向">
+        <button onclick="flipLastCurve()" id="flipCurveBtn" class="ml-1 w-7 h-7 rounded bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 flex items-center justify-center transition cursor-pointer" title="切换箭头朝向 / 翻转弯曲方向">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
         </button>
       </div>
-
       <!-- 序号工具专属控制（仅序号标注时显示） -->
       <div id="stepOptionGroup" class="hidden items-center gap-1.5">
         <div class="tool-divider"></div>
@@ -871,13 +829,13 @@
         <select id="annotationFontSize" class="h-7 rounded border bg-transparent px-1 text-[11px]" title="文字大小" onchange="setAnnotationStyle('fontSize',+this.value)"><option value="12">12</option><option value="14">14</option><option value="16" selected>16</option><option value="18">18</option><option value="22">22</option><option value="28">28</option><option value="36">36</option></select>
         <select id="annotationFontFamily" class="h-7 rounded border bg-transparent px-1 text-[11px]" title="字体" onchange="setAnnotationStyle('fontFamily',this.value)"><option value="Arial">Arial</option><option value="Microsoft YaHei">微软雅黑</option><option value="PingFang SC">苹方</option><option value="SimHei">黑体</option><option value="serif">衬线</option></select>
         <button id="annotationBoldBtn" class="w-7 h-7 rounded border font-bold" onclick="toggleAnnotationBold()" title="粗体">B</button>
-        <input id="annotationTextColor" type="color" value="#EF4444" class="w-7 h-7 p-0.5 rounded border bg-transparent" title="文字颜色" onchange="setAnnotationStyle('textColor',this.value)" />
+        <input id="annotationTextColor" type="color" value="#EF4444" class="w-7 h-7 p-0.5 rounded border bg-transparent" title="文字颜色" oninput="setAnnotationStyle('textColor',this.value)" onchange="setAnnotationStyle('textColor',this.value)" />
       </div>
       <div id="stepStyleOptionGroup" class="hidden items-center gap-1.5">
         <div class="tool-divider"></div><span class="text-[11px] opacity-70">序号</span>
         <select id="stepSizeSelect" class="h-7 rounded border bg-transparent px-1 text-[11px]" title="序号大小" onchange="setAnnotationStyle('stepSize',+this.value)"><option value="18">小</option><option value="24" selected>中</option><option value="32">大</option><option value="42">特大</option></select>
         <button id="stepShapeBtn" class="w-7 h-7 rounded border flex items-center justify-center" onclick="cycleStepShape()" title="切换圆形 / 方形 / 圆角方形"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg></button>
-        <input id="stepBgColor" type="color" value="#EF4444" class="w-7 h-7 p-0.5 rounded border bg-transparent" title="序号背景色" onchange="setAnnotationStyle('stepColor',this.value)" />
+        <input id="stepBgColor" type="color" value="#EF4444" class="w-7 h-7 p-0.5 rounded border bg-transparent" title="序号背景色" oninput="setAnnotationStyle('stepColor',this.value)" onchange="setAnnotationStyle('stepColor',this.value)" />
       </div>
       <div id="mosaicOptionGroup" class="hidden items-center gap-1.5">
         <div class="tool-divider"></div><button id="mosaicModeBtn" class="h-7 px-2 rounded border text-[11px]" onclick="toggleMosaicMode()" title="矩形 / 画笔模式">矩形</button>
@@ -891,7 +849,7 @@
         <span class="text-[11px] opacity-70">强度</span><input id="mosaicStrength" type="range" min="4" max="24" value="10" class="w-16" title="马赛克颗粒大小" oninput="setAnnotationStyle('mosaicStrength',+this.value)" />
         <span class="text-[11px] opacity-70">透明度</span><input id="mosaicOpacity" type="range" min="20" max="100" value="100" class="w-16" title="马赛克透明度" oninput="setAnnotationStyle('mosaicOpacity',+this.value/100)" />
       </div>
-      <div id="polylineOptionGroup" class="hidden items-center gap-1"><div class="tool-divider"></div><button class="w-7 h-7 rounded border flex items-center justify-center hover:bg-slate-200/50" onclick="finishPolyline(false)" title="完成连线（双击 / Enter）"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg></button><button class="w-7 h-7 rounded border flex items-center justify-center hover:bg-slate-200/50" onclick="finishPolyline(true)" title="闭合多边形"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 5h14v14H5z"/><path d="M5 5 19 19"/></svg></button></div>
+      <div id="polylineOptionGroup" class="hidden items-center gap-1"><div class="tool-divider"></div><button class="w-7 h-7 rounded border flex items-center justify-center hover:bg-slate-200/50" onclick="finishPolyline(false)" title="完成连线（双击 / Enter / 点回起点自动闭合）"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg></button><span class="text-[11px] opacity-75">点回起点闭合</span></div>
       <div id="eraserOptionGroup" class="hidden items-center gap-1"><div class="tool-divider"></div><span class="text-[11px]">点击或划过标注擦除</span></div>
 
     </div>
@@ -992,42 +950,11 @@
     </div>
   </div>
 
-  <!-- OCR 识别结果浮动面板 -->
-  <div id="ocrModal" class="hidden fixed z-[80] w-[360px] floating-bar rounded-xl p-4 shadow-2xl">
-    <div class="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-zinc-700">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span class="text-xs font-bold">OCR 识别结果</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 mono">RapidOCR · 38ms</span>
-      </div>
-      <button onclick="closeOcrModal()" class="text-slate-400 hover:text-slate-600 text-sm cursor-pointer">✕</button>
-    </div>
-
-    <textarea id="ocrResultTextarea" rows="7" class="w-full mt-3 p-2.5 text-xs leading-relaxed rounded-lg border border-slate-200/90 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-900/80 outline-none focus:border-blue-500 resize-none font-sans select-text"></textarea>
-
-    <div class="mt-3 flex items-center justify-between gap-2">
-      <span class="text-[11px] opacity-70">已自动合并段落与换行</span>
-      <div class="flex items-center gap-1.5">
-        <button onclick="copyOcrText(false)" class="px-2.5 py-1.5 rounded-md border border-slate-300/80 dark:border-zinc-600 text-xs font-medium hover:bg-slate-200/50 transition cursor-pointer">
-          仅复制
-        </button>
-        <button onclick="copyOcrText(true)" class="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition cursor-pointer">
-          复制并关闭
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- 全局轻量消息提示 Toast -->
   <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-lg bg-slate-900/95 text-white text-xs font-medium border border-slate-700 shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
     操作成功
   </div>
 
-  <!-- 设置中心启动入口（原型演示用；桌面端由托盘/主菜单调用 openSettings） -->
-  <button id="settingsLauncher" onclick="openSettings()" title="打开设置中心">
-    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    设置
-  </button>
 
   <!-- ===================== LaputaSnap 设置中心 ===================== -->
   <div id="settingsPanel" class="settings-panel" data-settings-theme="light" role="dialog" aria-label="LaputaSnap 设置">
@@ -1055,7 +982,7 @@
       <!-- 固定状态栏 -->
       <div class="settings-statusbar" style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--settings-line);background:var(--settings-card);font-size:11px;color:var(--settings-muted);">
         <span id="settingsSaveStatus">● 设置已保存</span>
-        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v2.3.2</span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v3.0.0</span><span style="opacity:.45;">·</span><span style="opacity:.85;letter-spacing:.01em;">by Nathan Wang</span></span>
       </div>
 
       <!-- 二次确认弹窗 -->
@@ -1078,18 +1005,19 @@
     // =========================================================================
     const state = {
       tool: 'arrowTool', // 主工具：select | rect | circle | arrowTool | pen | step | text | callout | mosaic
-      arrowVariant: 'radialSolid', // 箭头子样式：curved | straight | radialSolid | radialHollow
+      arrowVariant: 'straight', // 箭头子样式（默认直线）：curved | straight | radialSolid | radialHollow
       color: '#EF4444',
       strokeWidth: 3.5,
       shapeFilled: false,
+      lineStyle: 'solid', // 线型：solid | dash | dot | dashdot（形状描边 / 箭头 / 连线共用）
       stepCounter: 1,
-      isDarkToolbar: false,
-      currentScene: 'dashboard',
       annotations: [],
       redoStack: [],
       selectedIndex: -1, // 当前选中的标注索引
       activeHandle: null, // 'start' | 'control' | 'end' | 'bubble-tip' 拖拽手柄类型
       bubbleDragIndex: -1,
+      bubbleMoveOrigin: null,
+      bubbleMoveStarted: false,
       isDrawing: false,
       dragStart: null,
       currentDraft: null,
@@ -1098,7 +1026,7 @@
       bubbleStyle: 'bottom-tail',
       bubbleTransparent: false,
       bubbleColor: '#2563EB',
-      fontSize: 16, fontFamily: 'Arial', fontWeight: 'bold', textColor: '#EF4444',
+      fontSize: 16, fontFamily: 'Arial', fontWeight: 'normal', textColor: '#EF4444', calloutTextColor: '#EF4444',
       stepSize: 24, stepShape: 'circle', stepColor: '#EF4444',
       mosaicMode: 'rect', mosaicStrength: 10, mosaicOpacity: 1, mosaicStyle: 'pixel',
       mosaicColor: '#0F172A',
@@ -1137,7 +1065,7 @@
       };
     }
 
-    // 初始化默认选区与示例标注
+    // 初始化选区：桌面端每张截图都会由原生层灌入选区尺寸，这里只兜底首次布局
     function initSelectionAndDemo() {
       try {
         const vw = window.innerWidth;
@@ -1147,70 +1075,11 @@
         state.crop.x = Math.round((vw - state.crop.w) / 2);
         state.crop.y = Math.round((vh - state.crop.h) / 2) - 10;
         syncSelectionLayout();
-        resetDemoAnnotations();
         selectTool(state.tool);
       } catch (err) {
         console.error('初始化失败:', err);
         showToast('初始化异常，请查看控制台日志');
       }
-    }
-
-    // 预置一组具有代表性的标注（放射实心大箭头 + 放射空心大箭头 + 弧形箭头 + 序号）
-    function resetDemoAnnotations() {
-      const w = state.crop.w;
-      const h = state.crop.h;
-      state.annotations = [
-        {
-          type: 'rect',
-          x: Math.round(w * 0.04),
-          y: Math.round(h * 0.14),
-          w: Math.round(w * 0.28),
-          h: Math.round(h * 0.22),
-          color: '#0056b3',
-          strokeWidth: 3,
-          filled: false
-        },
-        {
-          type: 'step',
-          x: Math.round(w * 0.34),
-          y: Math.round(h * 0.19),
-          num: 1,
-          color: '#EF4444',
-          strokeWidth: 3.5
-        },
-        {
-          type: 'arrow',
-          variant: 'radialSolid',
-          start: { x: Math.round(w * 0.56), y: Math.round(h * 0.22) },
-          control: { x: Math.round(w * 0.46), y: Math.round(h * 0.38) },
-          end: { x: Math.round(w * 0.31), y: Math.round(h * 0.53) },
-          color: '#EF4444',
-          strokeWidth: 3.5
-        },
-        {
-          type: 'arrow',
-          variant: 'radialHollow',
-          start: { x: Math.round(w * 0.84), y: Math.round(h * 0.68) },
-          control: { x: Math.round(w * 0.72), y: Math.round(h * 0.54) },
-          end: { x: Math.round(w * 0.55), y: Math.round(h * 0.54) },
-          color: '#0056b3',
-          strokeWidth: 3.5
-        },
-        {
-          type: 'callout',
-          x: Math.round(w * 0.54),
-          y: Math.round(h * 0.12),
-          text: '放射实心 / 空心大箭头 · 拖拽蓝点调弧度',
-          color: '#EF4444',
-          strokeWidth: 3
-        }
-      ];
-      state.redoStack = [];
-      state.stepCounter = 2;
-      state.selectedIndex = 2; // 默认高亮放射实心大箭头，展示首尾与曲率控制点
-      setArrowVariant('radialSolid', false);
-      updateStepCounterUI();
-      renderCanvas();
     }
 
     // =========================================================================
@@ -1266,6 +1135,8 @@
       const centered = mode === 'center' || (mode === 'auto' && nearCenter && fitsCenter);
 
       let tbLeft;
+      wrapper.classList.remove('tb-left');
+      wrapper.classList.remove('tb-right');
       if (centered) {
         wrapper.classList.add('tb-center');
         // 两栏都围绕 wrapper 中心（= 选区中心）居中；必要时整体平移保证不出显示器
@@ -1273,12 +1144,16 @@
         tbLeft = clampNum(cx - tbWidth / 2, minL - inset, maxR - contentW - inset);
       } else {
         wrapper.classList.remove('tb-center');
-        // 靠左 / 靠右自适应：偏左则两栏左对齐选区左边缘，偏右则右对齐选区右边缘
+        // 靠边自适应：偏左 → 两栏都左对齐选区左边缘；偏右 → 两栏都右对齐选区右边缘
         const leftSide = (cx - mon.left) <= (mon.right - cx);
-        const contentLeft = clampNum(leftSide ? x : (x + w - contentW),
-          minL, maxR - contentW);
-        // items-end：内容左边缘 = tbLeft + tbWidth - contentW
-        tbLeft = contentLeft - (tbWidth - contentW);
+        if (leftSide) {
+          wrapper.classList.add('tb-left');   // align-items: flex-start → 两栏左边缘齐平
+          tbLeft = clampNum(x, minL, Math.max(minL, maxR - contentW));
+        } else {
+          wrapper.classList.add('tb-right');  // align-items: flex-end → 两栏右边缘齐平
+          const contentLeft = clampNum(x + w - contentW, minL, Math.max(minL, maxR - contentW));
+          tbLeft = contentLeft - (tbWidth - contentW);
+        }
       }
 
       let tbTop = y + h + 10;
@@ -1358,7 +1233,7 @@
       const text = item.text || (window.I18N ? window.I18N.t('标注气泡') : '标注气泡');
       const fs = item.fontSize || 16;
       ctx.save();
-      ctx.font = `${item.fontWeight || 'bold'} ${fs}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
+      ctx.font = `${item.fontWeight || 'normal'} ${fs}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
       const padX = 14;
       const boxH = Math.max(36, fs + 20);
       const boxW = Math.max(84, ctx.measureText(text).width + padX * 2);
@@ -1394,113 +1269,145 @@
       };
     }
 
-    // 生成「圆角框体 + 尖角尾巴」连成一体的闭合路径：
-    // 尾巴两条斜边直接落在框体直边上，不存在与边框之间的缝隙或多余横线
-    function buildCalloutPath(layout, anchor, baseHalf) {
+    // ===== 尾巴几何（按 text-bubble 参考实现的做法）=====
+    // 1) 从哪条边长出来：看尖端相对框体中心的「归一化偏移」哪个轴占优（|dx|/(w/2) vs |dy|/(h/2)），
+    //    只用上下左右四条直边，根部避开圆角，所以在任何位置（含四角）都不会切角、鼓包。
+    // 2) 根部半宽：固定值（默认 26/2=13），拖得越远最多放宽到 1.6 倍，避免长尾变成一根针。
+    // 3) 根部两个点向框体内缩 k=3px，尾巴和框体合成同一个填充形（并集），根线被框体盖住 → 永不缺口。
+    function calloutTailGeom(layout, tailW, hollow) {
       const { bx, by, boxW, boxH, tipX, tipY } = layout;
-      const r = Math.min(10, boxW / 2, boxH / 2);
-      const side = anchor.side;
-      let baseCenter;
-      if (side === 'bottom' || side === 'top') {
-        const lo = bx + r + baseHalf, hi = bx + boxW - r - baseHalf;
-        if (hi <= lo) return null;
-        baseCenter = Math.min(hi, Math.max(lo, anchor.ax));
+      const r = Math.min(10, boxW / 2, boxH / 2);   // 与框体实际圆角保持一致
+      const k = 3;
+      const cx = bx + boxW / 2, cy = by + boxH / 2;
+      const dx = tipX - cx, dy = tipY - cy;
+      const horizDominant = Math.abs(dx) / Math.max(1, boxW / 2) > Math.abs(dy) / Math.max(1, boxH / 2);
+      let side, out;
+      if (horizDominant) {
+        side = dx >= 0 ? 'right' : 'left';
+        out = side === 'right' ? tipX - (bx + boxW) : bx - tipX;
       } else {
-        const lo = by + r + baseHalf, hi = by + boxH - r - baseHalf;
-        if (hi <= lo) return null;
-        baseCenter = Math.min(hi, Math.max(lo, anchor.ay));
+        side = dy >= 0 ? 'bottom' : 'top';
+        out = side === 'bottom' ? tipY - (by + boxH) : by - tipY;
       }
-      ctx.beginPath();
-      if (side === 'bottom') {
-        ctx.moveTo(bx + r, by);
-        ctx.lineTo(bx + boxW - r, by);
-        ctx.arcTo(bx + boxW, by, bx + boxW, by + r, r);
-        ctx.lineTo(bx + boxW, by + boxH - r);
-        ctx.arcTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH, r);
-        ctx.lineTo(baseCenter + baseHalf, by + boxH);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(baseCenter - baseHalf, by + boxH);
-        ctx.lineTo(bx + r, by + boxH);
-        ctx.arcTo(bx, by + boxH, bx, by + boxH - r, r);
-        ctx.lineTo(bx, by + r);
-        ctx.arcTo(bx, by, bx + r, by, r);
-      } else if (side === 'top') {
-        ctx.moveTo(bx + r, by);
-        ctx.lineTo(baseCenter + baseHalf, by);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(baseCenter - baseHalf, by);
-        ctx.lineTo(bx + boxW - r, by);
-        ctx.arcTo(bx + boxW, by, bx + boxW, by + r, r);
-        ctx.lineTo(bx + boxW, by + boxH - r);
-        ctx.arcTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH, r);
-        ctx.lineTo(bx + r, by + boxH);
-        ctx.arcTo(bx, by + boxH, bx, by + boxH - r, r);
-        ctx.lineTo(bx, by + r);
-        ctx.arcTo(bx, by, bx + r, by, r);
-      } else if (side === 'right') {
-        ctx.moveTo(bx + r, by);
-        ctx.lineTo(bx + boxW - r, by);
-        ctx.arcTo(bx + boxW, by, bx + boxW, by + r, r);
-        ctx.lineTo(bx + boxW, baseCenter - baseHalf);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(bx + boxW, baseCenter + baseHalf);
-        ctx.lineTo(bx + boxW, by + boxH - r);
-        ctx.arcTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH, r);
-        ctx.lineTo(bx + r, by + boxH);
-        ctx.arcTo(bx, by + boxH, bx, by + boxH - r, r);
-        ctx.lineTo(bx, by + r);
-        ctx.arcTo(bx, by, bx + r, by, r);
+      out = Math.max(0, out);
+      if (out < 1.5) return null;                     // 尖端贴着框体：没有尾巴
+
+      const baseHw = Math.max(5, (tailW || 20) / 2);
+      const horizEdge = (side === 'top' || side === 'bottom');
+      // 根部半宽：宽度固定不随尾巴长短变化；
+      // 左右两侧「接触宽度」按框高比例取（最多占框高 1/2），上下按框宽比例取（约 1/5，宽框也不会太宽）
+      // reach：根部点能贴近圆角的最大距离，超过它根部端点会凸出到圆角外，形成小方块/凹槽
+      const reach = r - Math.sqrt(Math.max(0, r * r - (r - k) * (r - k)));
+      let hw = horizEdge
+        ? Math.max(4, Math.min(baseHw, boxW * 0.12))
+        : Math.max(4, Math.min(baseHw, boxH * 0.25));
+      if (hollow) hw = Math.max(3, hw * 0.6);   // 不填充（空心）时尾巴收细，描边才不会糊成一坨
+
+      let p1, p2;
+      if (horizEdge) {
+        const ey = side === 'bottom' ? by + boxH - k : by + k;
+        const lo = bx + reach + hw, hi = bx + boxW - reach - hw;
+        const baseX = lo <= hi ? Math.min(hi, Math.max(lo, tipX)) : cx;
+        p1 = { x: baseX - hw, y: ey }; p2 = { x: baseX + hw, y: ey };
       } else {
-        ctx.moveTo(bx + r, by);
-        ctx.lineTo(bx + boxW - r, by);
-        ctx.arcTo(bx + boxW, by, bx + boxW, by + r, r);
-        ctx.lineTo(bx + boxW, by + boxH - r);
-        ctx.arcTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH, r);
-        ctx.lineTo(bx + r, by + boxH);
-        ctx.arcTo(bx, by + boxH, bx, by + boxH - r, r);
-        ctx.lineTo(bx, baseCenter + baseHalf);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(bx, baseCenter - baseHalf);
-        ctx.lineTo(bx, by + r);
-        ctx.arcTo(bx, by, bx + r, by, r);
+        const ex = side === 'right' ? bx + boxW - k : bx + k;
+        const lo = by + reach + hw, hi = by + boxH - reach - hw;
+        const baseY = lo <= hi ? Math.min(hi, Math.max(lo, tipY)) : cy;
+        p1 = { x: ex, y: baseY - hw }; p2 = { x: ex, y: baseY + hw };
       }
-      ctx.closePath();
-      return true;
+      return { side, out, hw, p1, p2, horizEdge };
     }
 
-    function drawCalloutItem(item, isSelected) {
-      const layout = getCalloutLayout(item);
+    // 圆角框体 + 尾巴三角写进同一个 Path2D：一次 fill 就是并集，没有接缝、没有缺口
+    function buildCalloutPath(layout, geom) {
+      const r = Math.min(10, layout.boxW / 2, layout.boxH / 2);
+      const p = new Path2D();
+      p.roundRect(layout.bx, layout.by, layout.boxW, layout.boxH, r);
+      if (geom) {
+        let { p1, p2 } = geom;
+        // 关键：三角必须和圆角框体同向绕（同为顺时针），否则重叠区域 winding 相加为 0，
+        // 会在根部「挖出一个洞」，露出底下的投影色（表现为框内一块灰带）
+        const cross = (layout.tipX - p1.x) * (p2.y - p1.y) - (p2.x - p1.x) * (layout.tipY - p1.y);
+        if (cross < 0) { const t = p1; p1 = p2; p2 = t; }
+        p.moveTo(p1.x, p1.y);
+        p.lineTo(layout.tipX, layout.tipY);
+        p.lineTo(p2.x, p2.y);
+        p.closePath();
+      }
+      return p;
+    }
+
+    // 空心气泡描边：框体走一圈；尾巴只画框体外的两条边（根部不出线），接在框边上看不出断口
+    function strokeHollowCallout(layout, geom) {
+      const r = Math.min(10, layout.boxW / 2, layout.boxH / 2);
+      ctx.beginPath();
+      ctx.roundRect(layout.bx, layout.by, layout.boxW, layout.boxH, r);
+      ctx.stroke();
+      if (!geom) return;
+      const pad = 4000;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(layout.bx - pad, layout.by - pad, layout.boxW + pad * 2, layout.boxH + pad * 2);
+      ctx.roundRect(layout.bx, layout.by, layout.boxW, layout.boxH, r);
+      ctx.clip('evenodd');                            // 只保留框体外部
+      ctx.beginPath();
+      ctx.moveTo(geom.p1.x, geom.p1.y);
+      ctx.lineTo(layout.tipX, layout.tipY);
+      ctx.lineTo(geom.p2.x, geom.p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 气泡文字颜色：自定义色优先（#EF4444 视为“自动”）；空心默认黑字，实心按底色亮度选白/近黑
+    function calloutTextColor(item, bubbleColor, transparent) {
+      const c = item.textColor;
+      if (c && c !== '#EF4444') return c;
+      if (transparent) return '#0B1220';
+      const m = /^#?([0-9a-f]{6})$/i.exec(String(bubbleColor || '').trim());
+      let lum = 0.35;
+      if (m) {
+        const n = parseInt(m[1], 16);
+        const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+        lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      }
+      return lum > 0.62 ? '#0B1220' : '#FFFFFF';
+    }
+
+    function drawCalloutItem(item, isSelected) {      const layout = getCalloutLayout(item);
       const { bx, by, boxW, boxH, tipX, tipY, padX, fs, text } = layout;
       const style = item.bubbleStyle === 'leader-callout' ? 'leader-callout' : 'bottom-tail';
       const transparent = !!item.transparent;
       const bubbleColor = item.color || '#2563EB';
       const radius = Math.min(10, boxW / 2, boxH / 2);
       const anchor = calloutEdgeAnchor(layout);
-      const baseHalf = Math.max(7, Math.min(12, 6 + (anchor ? anchor.dist : 10) * 0.06));
       const hasTail = !!anchor && anchor.dist > 2;
+      const tailGeom = (style !== 'leader-callout') ? calloutTailGeom(layout, item.tailW || 20, transparent) : null;
 
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.fillStyle = bubbleColor;
       ctx.strokeStyle = bubbleColor;
-      ctx.lineWidth = item.strokeWidth || 3;
+      // 气泡边框固定细线：细、清晰，不随标注粗细变粗
+      ctx.lineWidth = Math.max(1.2, Math.min(2, (Number(item.strokeWidth) || 3) * 0.5));
+      const borderW = ctx.lineWidth;
 
       const paintBubble = (fillMode) => {
-        if (style !== 'leader-callout' && hasTail && buildCalloutPath(layout, anchor, baseHalf)) {
-          if (fillMode) ctx.fill(); else ctx.stroke();
-          return;
-        }
-        ctx.beginPath();
-        ctx.roundRect(bx, by, boxW, boxH, radius);
-        if (fillMode) ctx.fill(); else ctx.stroke();
+        if (!fillMode) { strokeHollowCallout(layout, tailGeom); return; }
+        ctx.fill(buildCalloutPath(layout, tailGeom));
       };
 
       if (!transparent) {
-        // 实心气泡：整个轮廓带投影一次成形，框体与尾巴之间无接缝
+        // 实心气泡：整条轮廓（框体 + 尾巴）带两层柔和投影一次成形，无接缝
         ctx.save();
-        ctx.shadowColor = 'rgba(15,23,42,0.22)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 3;
+        ctx.shadowColor = 'rgba(15,23,42,0.16)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 6;
+        paintBubble(true);
+        ctx.restore();
+        ctx.save();
+        ctx.shadowColor = 'rgba(15,23,42,0.13)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 1;
         paintBubble(true);
         ctx.restore();
         paintBubble(true);
@@ -1512,7 +1419,7 @@
         // 引线：从框体边缘指向尾巴尖端，末端小圆点
         ctx.save();
         ctx.strokeStyle = bubbleColor;
-        ctx.lineWidth = Math.max(2, (item.strokeWidth || 3) - 0.6);
+        ctx.lineWidth = borderW;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(anchor.ax, anchor.ay);
@@ -1525,23 +1432,13 @@
         ctx.restore();
       }
 
-      // 2) 文字
+      // 2) 文字：不描边、默认不加粗；颜色随填充状态自动取高对比色
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.font = `${item.fontWeight || 'bold'} ${fs}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
+      ctx.font = `${item.fontWeight || 'normal'} ${fs}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
       const tx = bx + padX, ty = by + boxH / 2 + 0.5;
-      if (!transparent) {
-        ctx.fillStyle = (item.textColor && item.textColor !== '#EF4444' && item.textColor !== '#FFFFFF') ? item.textColor : '#FFFFFF';
-        ctx.fillText(text, tx, ty);
-      } else {
-        // 透明气泡：彩色文字 + 白色描边，任何底图上都清晰
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(255,255,255,0.94)';
-        ctx.strokeText(text, tx, ty);
-        ctx.fillStyle = (item.textColor && item.textColor !== '#EF4444' && item.textColor !== '#FFFFFF') ? item.textColor : bubbleColor;
-        ctx.fillText(text, tx, ty);
-      }
+      ctx.fillStyle = calloutTextColor(item, bubbleColor, transparent);
+      ctx.fillText(text, tx, ty);
 
       if (isSelected) {
         drawSelectionOutline(bx, by, boxW, boxH);
@@ -1559,10 +1456,46 @@
       ctx.restore();
     }
 
+    // 点是否在三角形内（用于点中气泡尾巴）
+    function pointInTriangle(p, a, b, c) {
+      const s = (u, v, w) => (u.x - w.x) * (v.y - w.y) - (v.x - w.x) * (u.y - w.y);
+      const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
+      const neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+      return !(neg && pos);
+    }
+
     function hitCalloutTip(item, pt) {
       if (!item || item.type !== 'callout') return false;
       const l = getCalloutLayout(item);
       return Math.hypot(pt.x - l.tipX, pt.y - l.tipY) <= 14;
+    }
+
+    // 尾巴尖端夹在框体外侧：避免拖到框内出现「尾巴消失 / 乱闪」
+    function clampCalloutTip(item) {
+      const l = getCalloutLayout(item);
+      const cx = l.bx + l.boxW / 2, cy = l.by + l.boxH / 2;
+      let dx = (item.tipX == null ? l.tipX : item.tipX) - cx;
+      let dy = (item.tipY == null ? l.tipY : item.tipY) - cy;
+      let len = Math.hypot(dx, dy);
+      if (len < 1) { dx = 0; dy = 1; len = 1; }
+      dx /= len; dy /= len;
+      const halfW = l.boxW / 2 + 12, halfH = l.boxH / 2 + 12;   // 离开框体至少 12px
+      const tx = Math.abs(dx) > 1e-6 ? halfW / Math.abs(dx) : Infinity;
+      const ty = Math.abs(dy) > 1e-6 ? halfH / Math.abs(dy) : Infinity;
+      const t = Math.max(len, Math.min(tx, ty));
+      item.tipX = cx + dx * t;
+      item.tipY = cy + dy * t;
+    }
+
+    // 整体拖动气泡：框体和尾巴一起走（点击不算，超过 3px 才开始，避免误触）
+    function beginBubbleMove(ann, pt) {
+      const l = getCalloutLayout(ann);
+      ann.boxX = l.bx; ann.boxY = l.by; ann.tipX = l.tipX; ann.tipY = l.tipY;
+      state.bubbleMoveOrigin = { x: pt.x, y: pt.y, bx: l.bx, by: l.by, tx: l.tipX, ty: l.tipY };
+      state.bubbleMoveStarted = false;
+      state.activeHandle = 'bubble-move';
+      state.bubbleDragIndex = state.annotations.indexOf(ann);
+      canvas.style.cursor = 'grabbing';
     }
 
     function beginBubbleTipDrag(ann) {
@@ -1584,11 +1517,13 @@
       ctx.lineWidth = item.strokeWidth || 3.5;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      // 线型（形状描边 / 箭头 / 连线共用；实线时清空虚线）
+      applyLineDash(ctx, item.lineStyle, item.strokeWidth);
 
-      if (item.type === 'rect') {
-        if (item.filled) {
+      if (item.type === 'rect') {        if (item.filled) {
           ctx.save();
-          ctx.globalAlpha = 0.16;
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 0.4;
           ctx.fillRect(item.x, item.y, item.w, item.h);
           ctx.restore();
         }
@@ -1605,7 +1540,8 @@
         ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         if (item.filled) {
           ctx.save();
-          ctx.globalAlpha = 0.16;
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 0.4;
           ctx.fill();
           ctx.restore();
         }
@@ -1618,7 +1554,17 @@
           for (let i = 1; i < item.points.length; i++) ctx.lineTo(item.points[i].x, item.points[i].y);
           if (item.type === 'polyline' && item.closed) ctx.closePath();
           if (item.type === 'highlighter') { ctx.save(); ctx.globalAlpha = 0.34; ctx.lineWidth = Math.max(8, (item.strokeWidth || 3.5) * 3.2); ctx.lineCap = 'square'; ctx.stroke(); ctx.restore(); }
-          else ctx.stroke();
+          else {
+            // 闭合多边形支持填充（同样的 40% 透明度，和矩形/圆形一致）
+            if (item.type === 'polyline' && item.closed && item.filled) {
+              ctx.save();
+              ctx.setLineDash([]);
+              ctx.globalAlpha = 0.4;
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.stroke();
+          }
         }
       } else if (item.type === 'step') {
         const r = item.stepSize || 24, bg = item.stepColor || item.color || '#EF4444';
@@ -1632,7 +1578,7 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(item.num || 1), item.x, item.y + 0.5);
       } else if (item.type === 'text') {
         ctx.fillStyle = item.textColor || item.color || '#EF4444';
-        ctx.font = `${item.fontWeight || 'bold'} ${item.fontSize || 16}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
+        ctx.font = `${item.fontWeight || 'normal'} ${item.fontSize || 16}px ${JSON.stringify(item.fontFamily || 'Arial')}, sans-serif`;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(item.text || '', item.x, item.y);
       } else if (item.type === 'callout') {
         drawCalloutItem(item, isSelected);
@@ -1765,7 +1711,7 @@
       } else {
         const sampler = getMosaicSampler(block);
         if (!sampler) {
-          // 浏览器原型没有截图底图，退回中性色块
+          // 浏览器中直接打开时没有截图底图，退回中性色块
           ctx.fillStyle = '#94a3b8';
           ctx.fillRect(x, y, w, h);
         } else {
@@ -2163,7 +2109,23 @@
         return;
       }
       if (state.tool === 'eraser') { state.isDrawing = true; eraseAtPoint(pt); return; }
-      if (state.tool === 'polyline') { if (!state.polylineDraft) state.polylineDraft={type:'polyline',points:[pt],color:state.color,strokeWidth:state.strokeWidth,closed:false}; else state.polylineDraft.points.push(pt); state.polylineHoverPt=pt; renderCanvas(); return; }
+      if (state.tool === 'polyline') {
+        if (!state.polylineDraft) {
+          state.polylineDraft = {
+            type: 'polyline', points: [pt], color: state.color, strokeWidth: state.strokeWidth,
+            closed: false, filled: state.shapeFilled, lineStyle: state.lineStyle
+          };
+        } else {
+          const first = state.polylineDraft.points[0];
+          const near = Math.hypot(pt.x - first.x, pt.y - first.y) <= Math.max(10, (state.polylineDraft.strokeWidth || 3.5) * 2.2);
+          // 点回起点自动闭合（替代原来的「闭合多边形」按钮）
+          if (near && state.polylineDraft.points.length >= 3) { finishPolyline(true); return; }
+          state.polylineDraft.points.push(pt);
+        }
+        state.polylineHoverPt = pt;
+        renderCanvas();
+        return;
+      }
 
       // 1. 优先检测当前选中箭头的控制手柄（起点 / 终点 / 弯曲控制点）
       if (state.selectedIndex >= 0 && isArrowItem(state.annotations[state.selectedIndex])) {
@@ -2185,6 +2147,25 @@
           syncBubbleBgBtn();
           selectTool('callout');
           beginBubbleTipDrag(ann);
+          renderCanvas();
+          return;
+        }
+      }
+
+      // 1.6 气泡框体：按住框内任意位置整体拖动（框体 + 尾巴同步平移）
+      for (let i = state.annotations.length - 1; i >= 0; i--) {
+        const ann = state.annotations[i];
+        if (ann.type !== 'callout') continue;
+        const l = getCalloutLayout(ann);
+        if (pt.x >= l.bx - 4 && pt.x <= l.bx + l.boxW + 4 &&
+            pt.y >= l.by - 4 && pt.y <= l.by + l.boxH + 4) {
+          state.selectedIndex = i;
+          setBubbleStyle(ann.bubbleStyle || 'bottom-tail', false);
+          state.bubbleTransparent = !!ann.transparent;
+          state.bubbleColor = ann.color || state.bubbleColor;
+          syncBubbleBgBtn();
+          selectTool('callout');
+          beginBubbleMove(ann, pt);
           renderCanvas();
           return;
         }
@@ -2297,7 +2278,8 @@
           control: pt,
           end: pt,
           color: state.color,
-          strokeWidth: state.strokeWidth
+          strokeWidth: state.strokeWidth,
+          lineStyle: state.lineStyle
         };
       } else {
         state.currentDraft = {
@@ -2309,6 +2291,7 @@
           color: state.tool === 'mosaic' ? (state.mosaicColor || '#0F172A') : state.color,
           strokeWidth: state.strokeWidth,
           filled: state.shapeFilled,
+          lineStyle: state.lineStyle,
           ...(state.tool === 'mosaic' ? { mosaicStrength: state.mosaicStrength, mosaicOpacity: state.mosaicOpacity, mosaicStyle: state.mosaicStyle } : {})
         };
       }
@@ -2319,7 +2302,16 @@
       if (state.resizingDir || state.cropMove || state.isDrawing) return;
       if (pendingTextPos) return;
       const pt = getCanvasCoords(e);
-      canvas.style.cursor = cropEdgeHit(pt) ? 'move' : 'crosshair';
+      // 气泡：手指放到框体上变「可拖动」，放到尾巴尖端变「抓取」
+      let overBubble = false;
+      for (let i = state.annotations.length - 1; i >= 0; i--) {
+        const ann = state.annotations[i];
+        if (ann.type !== 'callout') continue;
+        const l = getCalloutLayout(ann);
+        if (hitCalloutTip(ann, pt) ||
+            (pt.x >= l.bx && pt.x <= l.bx + l.boxW && pt.y >= l.by && pt.y <= l.by + l.boxH)) { overBubble = true; break; }
+      }
+      canvas.style.cursor = overBubble ? 'grab' : (cropEdgeHit(pt) ? 'move' : 'crosshair');
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -2344,6 +2336,27 @@
         if (bub && bub.type === 'callout') {
           bub.tipX = pt.x;
           bub.tipY = pt.y;
+          clampCalloutTip(bub);
+          renderCanvas();
+        }
+        return;
+      }
+
+      // 整体拖动气泡（框体 + 尾巴一起平移）
+      if (state.activeHandle === 'bubble-move' && state.bubbleDragIndex >= 0 && state.bubbleMoveOrigin) {
+        const bub = state.annotations[state.bubbleDragIndex];
+        const o = state.bubbleMoveOrigin;
+        if (bub && bub.type === 'callout') {
+          const dx = pt.x - o.x, dy = pt.y - o.y;
+          if (!state.bubbleMoveStarted) {
+            if (Math.hypot(dx, dy) < 3) return;   // 手抖不算拖动
+            state.bubbleMoveStarted = true;
+            pushHistory();
+          }
+          bub.boxX = o.bx + dx;
+          bub.boxY = o.by + dy;
+          bub.tipX = o.tx + dx;
+          bub.tipY = o.ty + dy;
           renderCanvas();
         }
         return;
@@ -2413,6 +2426,9 @@
       if (state.activeHandle) {
         state.activeHandle = null;
         state.bubbleDragIndex = -1;
+        state.bubbleMoveOrigin = null;
+        state.bubbleMoveStarted = false;
+        canvas.style.cursor = 'crosshair';
         return;
       }
 
@@ -2467,7 +2483,7 @@
     }
     function setAnnotationStyle(key,value) {
       state[key]=value;
-      if(key==='textColor') document.getElementById('annotationTextColor').value=value;
+      if(key==='textColor'){ state.calloutTextColor=value; document.getElementById('annotationTextColor').value=value; }
       if(key==='stepColor') document.getElementById('stepBgColor').value=value;
       if(key==='mosaicColor'){
         const mc=document.getElementById('mosaicColorInput'); if(mc) mc.value=value;
@@ -2490,17 +2506,21 @@
     function toggleMosaicMode(){state.mosaicMode=state.mosaicMode==='rect'?'brush':'rect';const b=document.getElementById('mosaicModeBtn');b.textContent=state.mosaicMode==='rect'?'矩形':'画笔';b.title=state.mosaicMode==='rect'?'矩形马赛克模式':'画笔马赛克模式';}
     function finishPolyline(closePath) { if(!state.polylineDraft)return; const d=state.polylineDraft; if(d.points.length>=2){pushHistory();d.closed=!!closePath;state.annotations.push(d);state.selectedIndex=state.annotations.length-1;} state.polylineDraft=null;state.polylineHoverPt=null;renderCanvas(); }
     function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
-    function annotationHit(a,p){const pad=12;if(isArrowItem(a))return hitTestArrowBody(a,p)||!!hitTestArrowHandles(a,p);if(['rect','circle','mosaic'].includes(a.type))return p.x>=Math.min(a.x,a.x+a.w)-pad&&p.x<=Math.max(a.x,a.x+a.w)+pad&&p.y>=Math.min(a.y,a.y+a.h)-pad&&p.y<=Math.max(a.y,a.y+a.h)+pad;if(['pen','highlighter','polyline'].includes(a.type)){for(let i=1;i<(a.points||[]).length;i++)if(segDist(p,a.points[i-1],a.points[i])<=pad+(a.type==='highlighter'?10:0))return true;}if(a.type==='step')return Math.hypot(p.x-a.x,p.y-a.y)<18;if(a.type==='text')return Math.abs(p.x-a.x)<150&&Math.abs(p.y-a.y)<42;if(a.type==='callout'){const l=getCalloutLayout(a);const pad=8;if(p.x>=l.bx-pad&&p.x<=l.bx+l.boxW+pad&&p.y>=l.by-pad&&p.y<=l.by+l.boxH+pad)return true;return Math.hypot(p.x-l.tipX,p.y-l.tipY)<=16;}return false;}
+    function annotationHit(a,p){const pad=12;if(isArrowItem(a))return hitTestArrowBody(a,p)||!!hitTestArrowHandles(a,p);if(['rect','circle','mosaic'].includes(a.type))return p.x>=Math.min(a.x,a.x+a.w)-pad&&p.x<=Math.max(a.x,a.x+a.w)+pad&&p.y>=Math.min(a.y,a.y+a.h)-pad&&p.y<=Math.max(a.y,a.y+a.h)+pad;if(['pen','highlighter','polyline'].includes(a.type)){const pts=a.points||[];for(let i=1;i<pts.length;i++)if(segDist(p,pts[i-1],pts[i])<=pad+(a.type==='highlighter'?10:0))return true;
+      // 闭合多边形：补出来的那条闭合边也要能点中，内部填充区域同样可点
+      if(a.type==='polyline'&&a.closed&&pts.length>2){if(segDist(p,pts[pts.length-1],pts[0])<=pad)return true;if(pointInPolygon(p,pts))return true;}
+    }if(a.type==='step')return Math.hypot(p.x-a.x,p.y-a.y)<18;if(a.type==='text')return Math.abs(p.x-a.x)<150&&Math.abs(p.y-a.y)<42;if(a.type==='callout'){const l=getCalloutLayout(a);const pad=8;if(p.x>=l.bx-pad&&p.x<=l.bx+l.boxW+pad&&p.y>=l.by-pad&&p.y<=l.by+l.boxH+pad)return true;const g=(a.bubbleStyle!=='leader-callout')?calloutTailGeom(l,a.tailW||20,!!a.transparent):null;if(g&&pointInTriangle(p,g.p1,{x:l.tipX,y:l.tipY},g.p2))return true;return Math.hypot(p.x-l.tipX,p.y-l.tipY)<=16;}return false;}
+    // 射线法判断点是否在多边形内部（闭合多边形填充后可整块选中/擦除）
+    function pointInPolygon(p,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;if(((yi>p.y)!==(yj>p.y))&&(p.x<(xj-xi)*(p.y-yi)/((yj-yi)||1e-9)+xi))inside=!inside;}return inside;}
     function eraseAtPoint(p){for(let i=state.annotations.length-1;i>=0;i--){if(annotationHit(state.annotations[i],p)){pushHistory();state.annotations.splice(i,1);if(state.selectedIndex===i)state.selectedIndex=-1;else if(state.selectedIndex>i)state.selectedIndex--;renderCanvas();break;}}}
     // 双击画面：与「完成并复制」按钮一致，完成截图、保存到系统剪贴板并退出编辑层。
     // 用 document 级监听，双击选区框、遮罩或画面任意空白处都能完成；
     // 工具栏、输入框、OCR 面板等交互控件上的双击不触发，直线连画下仍是「结束连线」。
     document.addEventListener('dblclick', e => {
       if (!document.documentElement.classList.contains('ls-capture')) return;
-      if (document.activeElement === inlineTextInput ||
-          (document.activeElement && document.activeElement.id === 'ocrResultTextarea')) return;
+      if (document.activeElement === inlineTextInput) return;
       const t = e.target;
-      if (t && t.closest && t.closest('#toolbarWrapper, #ocrModal, #settingsPanel, input, textarea, select, button, a')) return;
+      if (t && t.closest && t.closest('#toolbarWrapper, #lsOcrPanel, #settingsPanel, input, textarea, select, button, a')) return;
       if (state.tool === 'polyline' && state.polylineDraft) {
         if (t === canvas) { e.preventDefault(); finishPolyline(false); }
         return;
@@ -2675,7 +2695,7 @@
         boxY: isCallout ? boxY : undefined,
         text: inlineTextInput.value,
         color: pendingTextType === 'callout' ? state.bubbleColor : state.color,
-        textColor: pendingTextType === 'callout' ? '#FFFFFF' : state.textColor,
+        textColor: pendingTextType === 'callout' ? (state.calloutTextColor || '#EF4444') : state.textColor,
         fontSize: state.fontSize,
         fontFamily: state.fontFamily,
         fontWeight: state.fontWeight,
@@ -2688,7 +2708,7 @@
       const text = draft.text || '';
       const fs = draft.fontSize || 16;
       ctx.save();
-      ctx.font = `${draft.fontWeight || 'bold'} ${fs}px ${JSON.stringify(draft.fontFamily || 'Arial')}, sans-serif`;
+      ctx.font = `${draft.fontWeight || 'normal'} ${fs}px ${JSON.stringify(draft.fontFamily || 'Arial')}, sans-serif`;
       const tw = ctx.measureText(text).width;
       // 输入光标统一使用红色闪烁，文字与气泡都一眼能看到输入位置
       ctx.fillStyle = '#EF4444';
@@ -2749,7 +2769,7 @@
           ...(wasCallout ? { boxX, boxY } : {}),
           text: val,
           color: wasCallout ? state.bubbleColor : state.color,
-          textColor: wasCallout ? '#FFFFFF' : state.textColor,
+          textColor: wasCallout ? (state.calloutTextColor || '#EF4444') : state.textColor,
           fontSize: state.fontSize, fontFamily: state.fontFamily, fontWeight: state.fontWeight,
           strokeWidth: state.strokeWidth
         });
@@ -2834,11 +2854,28 @@
       document.querySelectorAll('.shape-var-btn').forEach((btn) => { const active = btn.dataset.shapeTool === toolName; btn.classList.toggle('bg-blue-600', active); btn.classList.toggle('text-white', active); });
       document.getElementById('shapeFillBtn').classList.toggle('hidden', toolName === 'polyline');
 
+      // 线型：形状 / 箭头可用；选中已存在的形状或箭头时也显示，方便当场改
+      const selItem = state.selectedIndex >= 0 ? state.annotations[state.selectedIndex] : null;
+      const lineStyleTools = ['rect', 'circle', 'polyline', 'arrowTool'];
+      const showLineStyle = lineStyleTools.includes(toolName) ||
+        (toolName === 'select' && selItem && ['rect', 'circle', 'polyline', 'arrow'].includes(selItem.type));
+      const lsGroup = document.getElementById('lineStyleGroup');
+      lsGroup.classList.toggle('hidden', !showLineStyle);
+      lsGroup.classList.toggle('flex', !!showLineStyle);
+      const shownStyle = (toolName === 'select' && selItem && selItem.lineStyle) ? selItem.lineStyle : state.lineStyle;
+      document.querySelectorAll('.linestyle-btn').forEach((btn) => {
+        const active = btn.dataset.linestyle === shownStyle;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+      });
+
       const showArrowOptions =
         toolName === 'arrowTool' ||
         (toolName === 'select' && state.selectedIndex >= 0 && isArrowItem(state.annotations[state.selectedIndex]));
       arrowGroup.classList.toggle('hidden', !showArrowOptions);
       arrowGroup.classList.toggle('flex', showArrowOptions);
+      // 下拉显示值始终跟随当前默认（否则会出现「设置是直线、下拉却停在弧形」）
+      if (toolName === 'arrowTool') setArrowVariant(state.arrowVariant || 'straight', false);
 
       stepGroup.classList.toggle('hidden', toolName !== 'step');
       stepGroup.classList.toggle('flex', toolName === 'step');
@@ -2846,14 +2883,12 @@
       const textStyleGroup=document.getElementById('textStyleOptionGroup'); textStyleGroup.classList.toggle('hidden',!['text','callout'].includes(toolName)); textStyleGroup.classList.toggle('flex',['text','callout'].includes(toolName));
     }
 
-    // 切换箭头样式：弧形 | 直线 | 放射·实心 | 放射·空心（同时可实时转换当前选中的箭头）
+    // 切换箭头样式：直线与弧形合并成一个下拉，另外单独保留「切换朝向」按钮
     function setArrowVariant(variant, applyToSelected = true) {
       state.arrowVariant = variant;
       const straight = ['line','straight','radialSolidStraight','radialHollowStraight'].includes(variant);
-      const straightSelect = document.getElementById('straightArrowSelect');
-      const curvedSelect = document.getElementById('curvedArrowSelect');
-      if (straightSelect && straight) straightSelect.value = variant;
-      if (curvedSelect && !straight) curvedSelect.value = variant;
+      const sel = document.getElementById('arrowVariantSelect');
+      if (sel) sel.value = variant;
       const flipBtn = document.getElementById('flipCurveBtn');
       if (flipBtn) flipBtn.classList.toggle('hidden', straight);
       if (applyToSelected && state.selectedIndex >= 0 && isArrowItem(state.annotations[state.selectedIndex])) {
@@ -2861,7 +2896,6 @@
         renderCanvas();
       }
     }
-
     function setColor(hex) {
       state.color = hex;
       // 气泡工具使用独立的默认配色（默认品牌蓝），选中气泡对象时改色同样生效
@@ -2911,6 +2945,48 @@
       btn.title = state.shapeFilled ? '当前：填充模式，点击切换描边' : '当前：描边模式，点击切换填充';
       btn.classList.toggle('bg-blue-500/15', state.shapeFilled);
       btn.classList.toggle('text-blue-600', state.shapeFilled);
+      // 已经选中了形状就直接改它（含闭合多边形），否则只影响下一条
+      const sel = state.selectedIndex >= 0 ? state.annotations[state.selectedIndex] : null;
+      if (sel && ['rect', 'circle', 'polyline'].includes(sel.type)) {
+        pushHistory();
+        sel.filled = state.shapeFilled;
+        renderCanvas();
+      }
+      try { syncFromEditor(); } catch (e) {}
+    }
+
+    // 线型：实线 / 虚线 / 点线 / 点划线
+    const LINE_STYLE_NAMES = { solid: '实线', dash: '虚线', dot: '点线', dashdot: '点划线' };
+    function setLineStyle(style) {
+      if (!LINE_STYLE_NAMES[style]) return;
+      state.lineStyle = style;
+      document.querySelectorAll('.linestyle-btn').forEach((btn) => {
+        const active = btn.dataset.linestyle === style;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('hover:bg-white/60', !active);
+        btn.classList.toggle('dark:hover:bg-zinc-700', !active);
+      });
+      // 选中了可描边的对象就即时套用
+      const sel = state.selectedIndex >= 0 ? state.annotations[state.selectedIndex] : null;
+      if (sel && ['rect', 'circle', 'polyline', 'arrow'].includes(sel.type)) {
+        pushHistory();
+        sel.lineStyle = style;
+        renderCanvas();
+      }
+      try { syncFromEditor(); } catch (e) {}
+    }
+
+    /**
+     * 线型 → canvas 虚线。间距按线宽缩放，粗细不同也能看清；
+     * 点线用 0.1 长度 + round 线帽画成圆点。
+     */
+    function applyLineDash(g, style, width) {
+      const lw = Math.max(1, width || 3.5);
+      if (style === 'dash') g.setLineDash([lw * 3.2, lw * 2.2]);
+      else if (style === 'dot') g.setLineDash([0.1, lw * 2.4]);
+      else if (style === 'dashdot') g.setLineDash([lw * 4.4, lw * 2, 0.1, lw * 2]);
+      else g.setLineDash([]);
     }
 
     // 一键翻转当前选中（或最近一条）弧形/放射箭头的弯曲方向
@@ -2985,82 +3061,8 @@
     }
 
     // =========================================================================
-    // 7. 场景切换、工具栏主题、OCR 模拟与导出交互
+    // 7. 导出与其它交互
     // =========================================================================
-    function switchScene(sceneKey) {
-      state.currentScene = sceneKey;
-      ['dashboard', 'code', 'doc'].forEach((key) => {
-        const panel = document.getElementById(`content-${key}`);
-        const btn = document.getElementById(`scene-${key}`);
-        if (panel) panel.classList.toggle('hidden', key !== sceneKey);
-        if (btn) {
-          btn.className =
-            key === sceneKey
-              ? 'px-2 py-1 rounded text-[11px] font-medium bg-blue-600 text-white transition cursor-pointer'
-              : 'px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:text-white transition cursor-pointer';
-        }
-      });
-    }
-
-    function toggleToolbarTheme() {
-      state.isDarkToolbar = !state.isDarkToolbar;
-      document.body.classList.toggle('theme-dark', state.isDarkToolbar);
-      document.getElementById('themeIcon').textContent = state.isDarkToolbar ? '🌙' : '☀️';
-      document.getElementById('themeLabel').textContent = state.isDarkToolbar ? '深色工具栏' : '浅色工具栏';
-    }
-
-    function triggerOCR() {
-      const scanEl = document.getElementById('ocrScanEffect');
-      scanEl.classList.remove('hidden');
-      // 强制重触发动画
-      const beam = scanEl.querySelector('.ocr-scan-beam');
-      if (beam) {
-        beam.style.animation = 'none';
-        void beam.offsetWidth;
-        beam.style.animation = '';
-      }
-
-      const mockTexts = {
-        dashboard:
-          'OCR 推理平均耗时 (P95)：42.8 ms (↓ 18.4%)\nONNX Runtime · FP16 量化加速已开启\nDXGI 桌面帧捕获 144 FPS · 多屏高 DPI 缩放映射 150%',
-        code:
-          'export interface CurvedArrowAnnotation {\n  id: string;\n  start: Point;\n  control: Point;\n  end: Point;\n}',
-        doc:
-          '1. 多显示器与高 DPI 坐标归一化：捕获全屏帧缓冲时，须通过系统监视器句柄获取每个屏幕的逻辑坐标与物理缩放比。'
-      };
-
-      setTimeout(() => {
-        scanEl.classList.add('hidden');
-        const modal = document.getElementById('ocrModal');
-        const textarea = document.getElementById('ocrResultTextarea');
-        textarea.value = mockTexts[state.currentScene] || mockTexts.dashboard;
-
-        // 将 OCR 面板定位在选区附近
-        const left = Math.min(window.innerWidth - 380, Math.max(16, state.crop.x + 24));
-        const top = Math.min(window.innerHeight - 280, Math.max(56, state.crop.y + 24));
-        modal.style.left = `${left}px`;
-        modal.style.top = `${top}px`;
-        modal.classList.remove('hidden');
-      }, 1150);
-    }
-
-    function closeOcrModal() {
-      document.getElementById('ocrModal').classList.add('hidden');
-    }
-
-    function copyOcrText(shouldClose) {
-      const textarea = document.getElementById('ocrResultTextarea');
-      if (!textarea) return;
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('已复制 OCR 识别文本');
-      } catch (err) {
-        showToast('复制失败，请手动 Ctrl+C 复制');
-      }
-      if (shouldClose) closeOcrModal();
-    }
-
     function cancelCapture() {
       // 点击后立刻释放焦点，避免按钮上残留焦点框，下次打开编辑层时还看得见
       try {
@@ -3068,7 +3070,7 @@
           document.activeElement.blur();
         }
       } catch (e) {}
-      // 桌面端编辑层：取消并关闭窗口回到托盘；浏览器原型环境保持演示行为
+      // 桌面端编辑层：取消并关闭窗口回到托盘；浏览器预览时保持原样
       if (window.LaputaSnapNative && typeof window.LaputaSnapNative.closeEditor === 'function' &&
           document.documentElement.classList.contains('ls-capture')) {
         if (typeof cancelPendingInlineText === 'function') cancelPendingInlineText();
@@ -3085,7 +3087,7 @@
     function downloadPNG() {
       try {
         const link = document.createElement('a');
-        link.download = `snappro-annotation-${Date.now()}.png`;
+        link.download = `laputasnap-annotation-${Date.now()}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         showToast('已导出标注图层 PNG');
@@ -3112,7 +3114,7 @@
 
     // 键盘快捷键支持
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement === inlineTextInput || document.activeElement.id === 'ocrResultTextarea') return;
+      if (document.activeElement === inlineTextInput) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         undoAnnotation();
@@ -3156,7 +3158,8 @@
 
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'laputasnap.settings.v1';
-      const APP_VERSION = 'v2.3.2';
+      // 版本号：默认与原生端 Program.Version 保持一致，运行时再由 get_version 校正（见 syncVersion）
+      let APP_VERSION = 'v3.0.0';
 
       // ---------- 8.1 默认配置（八分类，逐项对齐开发提示词） ----------
       function defaultSettings() {
@@ -3353,11 +3356,11 @@
           if (!rgb) return;
           const root = document.documentElement;
           root.style.setProperty('--ls-accent', c);
+          root.style.setProperty('--ls-accent-rgb', `${rgb[0]} ${rgb[1]} ${rgb[2]}`);
           // 浅色衍生：与白底按 12% 混合，用于激活态淡背景
           const soft = rgb.map(v => Math.round(v * 0.12 + 255 * 0.88));
           root.style.setProperty('--ls-accent-soft', `rgb(${soft[0]},${soft[1]},${soft[2]})`);
-          const panel = document.getElementById('settingsPanel');
-          if (panel) panel.style.setProperty('--settings-brand-soft', `rgb(${soft[0]},${soft[1]},${soft[2]})`);
+          // 设置中心自身配色固定（由 CSS 变量恒定约束），这里不再改写，避免主题色污染设置界面
         } catch (e) { console.warn('[Settings] applyAccentColor:', e); }
       }
 
@@ -3365,13 +3368,12 @@
         applyingSettings = true;
         try {
           const i = settings.interface;
-          // 兼容旧版枚举值 → 与工具栏实际使用的样式 ID 对齐
-          const arrowAlias = { radialSolid: 'radialSolidStraight', radialHollow: 'radialHollowStraight' };
-          if (arrowAlias[i.defaultArrowVariant]) i.defaultArrowVariant = arrowAlias[i.defaultArrowVariant];
+          // 枚举值与工具栏完全一致，不再把弧形样式改写成直线样式
           setColor(i.defaultColor);
           setStrokeSize(i.defaultStrokeWidth);
           setArrowVariant(i.defaultArrowVariant, false);
           state.shapeFilled = !!i.defaultShapeFilled;
+          state.lineStyle = i.defaultLineStyle || 'solid';
           setBubbleStyle(i.defaultBubbleStyle, false); // 仅设默认值，不改已有标注
           state.bubbleTransparent = !!i.bubbleTransparent;
           state.bubbleColor = i.defaultBubbleColor || '#2563EB';
@@ -3412,13 +3414,22 @@
           if (!window.I18N) return;
           const lang = window.I18N.resolve(settings.interface.language || 'auto');
           try { localStorage.setItem('laputasnap.lang', lang); } catch (e1) {}
+          // 词典按需加载：就绪后再切换，避免语言包未加载时界面回落成中文
+          (window.LaputaEnsureLocale ? window.LaputaEnsureLocale(lang) : Promise.resolve(lang))
+            .then(function () { applyLanguageNow(lang); });
+        } catch (e) { console.warn('[Settings] language:', e); }
+      }
+
+      function applyLanguageNow(lang) {
+        try {
           const prevLang = window.I18N.lang;
           // 即使语言未变也重扫一次 DOM，防止动态渲染的节点漏翻
           window.I18N.setLang(lang);
           if (prevLang !== lang) {
             try {
               if (window.LaputaSnapNative && typeof window.LaputaSnapNative.setLanguage === 'function') {
-                window.LaputaSnapNative.setLanguage(lang);
+                // 传给原生的是「偏好值」而不是解析结果，这样 auto 能一直保留下去
+                window.LaputaSnapNative.setLanguage(settings.interface.language || 'auto');
               }
             } catch (e2) {}
           }
@@ -3435,6 +3446,7 @@
             'interface.defaultStrokeWidth': state.strokeWidth,
             'interface.defaultArrowVariant': state.arrowVariant,
             'interface.defaultShapeFilled': !!state.shapeFilled,
+            'interface.defaultLineStyle': state.lineStyle || 'solid',
             'interface.defaultBubbleStyle': state.bubbleStyle,
             'interface.bubbleTransparent': !!state.bubbleTransparent,
             'interface.defaultBubbleColor': state.bubbleColor || state.color || '#2563EB',
@@ -3580,7 +3592,7 @@
       function rowToggle(path, label, help, opts = {}) {
         const v = getByPath(settings, path);
         // 注意：这里必须实时判断原生桥接是否就绪，不能在模块初始化时定死，
-        // 否则 pywebview 的 api 注入晚于脚本执行，会把「开机自启」等原生开关误判成不可用。
+        // 否则原生桥注入晚于脚本执行，会把「开机自启」等原生开关误判成不可用。
         const nativeReady = typeof window !== 'undefined' && (
           !!(window.LaputaSnapNative && typeof window.LaputaSnapNative.setStartup === 'function') ||
           !!(window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function')
@@ -3654,14 +3666,13 @@
       }
 
       function viewInterface() {
-        const arrowOpts = opt([['line','普通直线'],['straight','直线箭头'],['radialSolidStraight','放射实心'],['radialHollowStraight','放射空心'],['curved','弧形箭头']]);
+        const arrowOpts = opt([['curved','弧形箭头'],['radialSolid','放射实心（弧形）'],['radialHollow','放射空心（弧形）'],['line','普通直线'],['straight','直线箭头'],['radialSolidStraight','放射实心（直线）'],['radialHollowStraight','放射空心（直线）']]);
         const fontOpts = opt([['Arial','Arial'],['Microsoft YaHei','微软雅黑'],['PingFang SC','苹方'],['SimHei','黑体'],['serif','衬线字体']]);
         return group('语言',
           rowSelect('interface.language', '界面语言', '切换后立即生效，重启后保持。',
             UI_LANGS.map(x => ({ value: x.value, label: x.label, ignore: x.value !== 'auto' })))
         ) + group('主题',
-          rowSelect('interface.theme', '主题', '切换后立即生效，覆盖主窗口、工具栏与设置中心。', opt([['light','浅色'],['dark','深色'],['system','跟随系统']])) +
-          rowAccent('interface.accentColor', '强调色', '选区框、截图框、托盘与设置界面统一使用；立即生效。')
+          rowAccent('interface.accentColor', '主题', '只作用于截图界面：选区框、线条、托盘与工具条强调元素；设置中心配色固定不变。')
         ) + group('界面显示',
           rowRange('interface.uiScale', '界面缩放', '同步调整设置窗口、文字、导航及工具栏。', 80, 125, 5, '%') +
           rowSelect('interface.toolbarSize', '工具栏尺寸', '', opt([['compact','紧凑'],['standard','标准'],['loose','宽松']])) +
@@ -3782,7 +3793,7 @@
         ].map(([k, label]) => `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">${label}</div><div class="settings-row-help">点击录入，支持清空与冲突检测。</div></div><div class="settings-row-control"><button class="settings-hotkey-btn" data-hotkey="${k}" onclick="SettingsUI.startHotkey('${k}')">${esc(hk[k] || '未设置')}</button><button class="settings-btn" onclick="SettingsUI.clearHotkey('${k}')">清空</button></div></div>`).join('');
         return group('全局快捷键（需 Windows 原生注册接口）',
           hkRows +
-          `<div class="settings-row settings-row-full"><div class="settings-hint-box">当前为 HTML 原型：快捷键仅保存配置，不会真正全局注册。<button class="settings-btn" style="margin-left:8px" onclick="SettingsUI.resetHotkeys()">恢复全局快捷键默认值</button></div></div>`
+          `<div class="settings-row settings-row-full"><div class="settings-hint-box">快捷键通过 Windows 低级键盘钩子全局注册，与其它软件冲突时会被系统抢走一个；修改后立即生效。<button class="settings-btn" style="margin-left:8px" onclick="SettingsUI.resetHotkeys()">恢复全局快捷键默认值</button></div></div>`
         ) + group('标注编辑快捷键（沿用现有逻辑，不可覆盖）',
           `<div class="settings-row settings-row-full"><div class="settings-preview-box" style="color:var(--settings-text);font-family:inherit">V 选择　A 箭头　B 气泡　N 序号　R 矩形　O 圆形　C 弧形箭头　L 直线连画　P 画笔　H 荧光笔　E 橡皮擦　M 马赛克<br>Ctrl+Z 撤销　Ctrl+Y 重做　Delete 删除选中　Esc 取消　Enter 完成</div></div>` +
           rowButton('恢复编辑快捷键默认值', '编辑快捷键固定沿用现有实现，无需修改。', '恢复默认', 'SettingsUI.toastEditKeysDefault()')
@@ -3801,7 +3812,7 @@
           rowSelect('update.channel', '更新渠道', '', opt([['stable','稳定版'],['beta','测试版']]))
         ) + group('当前版本',
           `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">版本信息</div><div class="settings-row-help" id="updateStatusLine">当前版本 ${APP_VERSION} · 渠道：稳定版</div></div><div class="settings-row-control"><button class="settings-btn primary" onclick="SettingsUI.checkUpdate()">立即检查更新</button></div></div>` +
-          `<div class="settings-row settings-row-full"><div class="settings-hint-box" id="updateResultBox">点击「立即检查更新」从 GitHub 获取最新版本。</div></div>`
+          `<div class="settings-row settings-row-full"><div class="settings-hint-box" id="updateResultBox">启动时会自动从 GitHub Releases 检查新版本，也可点击上方按钮立即检查。</div></div>`
         );
       }
 
@@ -3997,6 +4008,124 @@
         if (cv) cv.textContent = APP_VERSION;
       }
 
+      // 版本号以原生端为准（C# Program.Version）：异步取回后刷新设置页标签与更新行，
+      // 避免前端硬编码与安装包版本不一致。
+      function syncVersion() {
+        try {
+          const n = window.LaputaSnapNative;
+          if (!n || typeof n.getVersion !== 'function') return;
+          Promise.resolve(n.getVersion()).then(function (v) {
+            if (v === null || v === undefined || v === '') return;
+            const s = String(v).trim();
+            if (!s) return;
+            const tag = s.charAt(0) === 'v' ? s : 'v' + s;
+            if (tag === APP_VERSION) return;
+            APP_VERSION = tag;
+            const ul = document.getElementById('updateStatusLine');
+            if (ul) ul.textContent = `当前版本 ${APP_VERSION} · 渠道：${settings.update.channel === 'beta' ? '测试版' : '稳定版'}`;
+            const cv = document.getElementById('settingsVersionLabel');
+            if (cv) cv.textContent = APP_VERSION;
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      // ---------- 更新检查（GitHub Releases 自动识别） ----------
+      // 原生端 check_update 直接读 https://api.github.com/repos/ilaputa/LaputaSnap/releases/latest，
+      // 前端负责：启动后台检测一次 + 每次打开设置页静默刷新 + 手动强制刷新。
+      let updateCache = null;        // 最近一次检测结果
+      let updateCheckedAt = 0;       // 上次检测时间
+      let updateInFlight = null;     // 正在进行的请求（合并重复调用）
+      let updateNotified = false;    // 本会话是否已提示过
+      const UPDATE_TTL = 6 * 60 * 60 * 1000; // 成功结果 6 小时内复用
+      const UPDATE_TTL_ERR = 2 * 60 * 1000;  // 失败结果 2 分钟内不重试，避免狂打 GitHub
+
+      function updateChannelLabel() {
+        return (settings.update && settings.update.channel === 'beta') ? '测试版' : '稳定版';
+      }
+
+      function renderUpdateResult(r, silent) {
+        const box = document.getElementById('updateResultBox');
+        const ul = document.getElementById('updateStatusLine');
+        const base = `当前版本 ${APP_VERSION} · 渠道：${updateChannelLabel()}`;
+        if (!r || r.error) {
+          if (!silent && box) box.textContent = (r && r.message) || '检查更新失败，请稍后重试。';
+          if (ul) ul.textContent = base;
+          return;
+        }
+        if (box) {
+          if (r.available && r.url) {
+            box.innerHTML = '';
+            const t = document.createElement('div');
+            t.textContent = r.message || ('发现新版本 ' + (r.latest || ''));
+            box.appendChild(t);
+            const a = document.createElement('a');
+            a.href = '#';
+            a.className = 'settings-about-link';
+            a.style.cssText = 'display:inline-block;margin-top:6px;';
+            a.textContent = '前往下载更新 ↗';
+            a.onclick = function (ev) { ev.preventDefault(); bridge.openExternal(r.url); };
+            box.appendChild(a);
+          } else {
+            box.textContent = r.message || ('已是最新版本 ' + APP_VERSION + '。');
+          }
+        }
+        if (ul) ul.textContent = (r.available && r.latest) ? (base + ` · 发现新版本 ${r.latest}`) : base;
+      }
+
+      // force=true 忽略缓存；silent=true 不弹 toast、不改「正在检查」文案
+      function checkUpdateRequest(force, silent) {
+        const n = window.LaputaSnapNative;
+        if (!n || typeof n.checkUpdate !== 'function') {
+          if (!silent) renderUpdateResult({ error: true, message: '当前环境不支持在线检查更新。' }, false);
+          return Promise.resolve(null);
+        }
+        const now = Date.now();
+        if (!force && updateCache) {
+          const ttl = (updateCache.error ? UPDATE_TTL_ERR : UPDATE_TTL);
+          if ((now - updateCheckedAt) < ttl) {
+            renderUpdateResult(updateCache, silent);
+            return Promise.resolve(updateCache);
+          }
+        }
+        if (updateInFlight) return updateInFlight;
+        if (!silent) {
+          const box = document.getElementById('updateResultBox');
+          if (box) box.textContent = '正在检查更新……';
+        }
+        const ch = (settings.update && settings.update.channel) || 'stable';
+        updateInFlight = Promise.resolve(n.checkUpdate(ch)).then(function (r) {
+          updateInFlight = null;
+          updateCache = r;
+          updateCheckedAt = Date.now();
+          renderUpdateResult(r, silent);
+          if (r && r.available && !r.error && !updateNotified) {
+            updateNotified = true;
+            showToast('发现新版本 ' + (r.latest || ''));
+          } else if (!r || r.error) {
+            if (!silent) showToast('检查更新失败');
+          }
+          return r;
+        }).catch(function () {
+          updateInFlight = null;
+          const r = { available: false, error: true, message: '检查更新失败：无法连接 GitHub。' };
+          updateCache = r;
+          updateCheckedAt = Date.now();
+          if (!silent) {
+            renderUpdateResult(r, false);
+            showToast('检查更新失败');
+          }
+          return r;
+        });
+        return updateInFlight;
+      }
+
+      // 启动后台静默检测（受「自动检查更新 / 启动时检查」两个开关控制）
+      function autoCheckOnStartup() {
+        if (!settings.update) return;
+        if (settings.update.autoCheck === false || settings.update.checkOnStartup === false) return;
+        setTimeout(function () { checkUpdateRequest(false, true); }, 3000);
+      }
+
       // ---------- 8.7 确认弹窗 ----------
       function askConfirm(title, msg) {
         return new Promise(resolve => {
@@ -4041,40 +4170,7 @@
           renderView('output');
         },
         async checkUpdate() {
-          const box = document.getElementById('updateResultBox');
-          if (box) box.textContent = '正在检查更新……';
-          let r;
-          try {
-            const ch = (window.LaputaSnapSettings && window.LaputaSnapSettings.getSettings() &&
-              window.LaputaSnapSettings.getSettings().update && window.LaputaSnapSettings.getSettings().update.channel) || 'stable';
-            r = await window.LaputaSnapNative.checkUpdate(ch);
-          } catch (e) {
-            if (box) box.textContent = '检查更新失败：无法调用更新服务。';
-            showToast('检查更新失败');
-            return;
-          }
-          if (!r || r.error) {
-            if (box) box.textContent = (r && r.message) || '检查更新失败，请稍后重试。';
-            showToast('检查更新失败');
-            return;
-          }
-          const msg = r.message || '';
-          if (r.available && r.url) {
-            if (box) {
-              box.innerHTML = '';
-              const t = document.createElement('div'); t.textContent = msg; box.appendChild(t);
-              const a = document.createElement('a');
-              a.href = '#'; a.className = 'settings-about-link';
-              a.style.cssText = 'display:inline-block;margin-top:6px;';
-              a.textContent = '前往下载更新 ↗';
-              a.onclick = (ev) => { ev.preventDefault(); bridge.openExternal(r.url); };
-              box.appendChild(a);
-            }
-            showToast('发现新版本');
-          } else {
-            if (box) box.textContent = msg;
-            showToast(msg);
-          }
+          return checkUpdateRequest(true, false);
         },
         openSite(e) { if (e) e.preventDefault(); bridge.openExternal('https://tools.laputa.icu/snap/'); },
         openSiteDirect() { bridge.openExternal('https://tools.laputa.icu/snap/'); },
@@ -4127,6 +4223,8 @@
       // ---------- 8.9 打开 / 关闭 ----------
       function openSettings() {
         const panel = document.getElementById('settingsPanel');
+        // 桌面端：设置中心是主窗口唯一要显示的内容，切到设置页专用布局
+        try { document.documentElement.classList.add('ls-settings-only'); } catch (e) {}
         // 打开前先把前台工具栏的当前状态回写，保证设置里看到的就是当前实际样式
         syncFromEditor();
         applyTheme();
@@ -4137,6 +4235,8 @@
         panelHiddenForCapture = false;
         notifySettingsOpen(true);
         refreshOcrHint();
+        // 打开设置页时静默刷新一次更新状态（受「自动检查更新」开关控制）
+        if (!settings.update || settings.update.autoCheck !== false) checkUpdateRequest(false, true);
       }
       function notifySettingsOpen(open) {
         try {
@@ -4162,6 +4262,7 @@
         // 导致每次关闭编辑器都误把设置面板弹出来。
         if (!panelHiddenForCapture) return;
         const panel = document.getElementById('settingsPanel');
+        try { document.documentElement.classList.add('ls-settings-only'); } catch (e) {}
         try { applyTheme(); } catch (e) {}
         renderAllViews();
         panel.classList.add('is-open');
@@ -4173,11 +4274,14 @@
         document.getElementById('settingsPanel').classList.remove('is-open');
         settingsPanelOpen = false;
         panelHiddenForCapture = false;
+        try { document.documentElement.classList.remove('ls-settings-only'); } catch (e) {}
         notifySettingsOpen(false);
         // 桌面端：关闭设置后把窗口收回托盘（不再留下一个空窗口在桌面）
-        if (document.documentElement.classList.contains('ls-native') &&
-            window.LaputaSnapNative && typeof window.LaputaSnapNative.closeEditor === 'function') {
-          window.LaputaSnapNative.closeEditor({ closeSettings: true });
+        if (document.documentElement.classList.contains('ls-native') && window.LaputaSnapNative) {
+          try {
+            if (typeof window.LaputaSnapNative.closeSettings === 'function') window.LaputaSnapNative.closeSettings();
+            else if (typeof window.LaputaSnapNative.closeEditor === 'function') window.LaputaSnapNative.closeEditor({ closeSettings: true });
+          } catch (e) {}
         }
       }
       function refreshOcrHint() {
@@ -4195,7 +4299,7 @@
             if (document.getElementById('settingsOcrHint')) oh.textContent = 'OCR 引擎状态检测失败。';
           });
         } else {
-          oh.textContent = '浏览器原型环境不执行 OCR，桌面端使用 Windows 内置离线 OCR 引擎（无需联网）。';
+          oh.textContent = '在浏览器中打开时不执行 OCR，桌面端使用 Windows 内置离线 OCR 引擎（无需联网）。';
         }
       }
 
@@ -4217,7 +4321,8 @@
       loadSettings();
 
       return { getSettings, updateSetting, resetSettings, saveSettings, loadSettings,
-        openSettings, closeSettings, hidePanel, reopenPanel, bridge, defaultSettings, syncFromEditor, buildFilename };
+        openSettings, closeSettings, hidePanel, reopenPanel, bridge, defaultSettings, syncFromEditor, buildFilename,
+        syncVersion, checkUpdateRequest, autoCheckOnStartup };
     })();
 
     // 暴露全局入口（桌面端托盘/主菜单可直接调用）
@@ -4241,7 +4346,11 @@
       if (window.I18N) {
         let cachedLang = null;
         try { cachedLang = localStorage.getItem('laputasnap.lang'); } catch (e) {}
-        window.I18N.init({ lang: cachedLang || 'zh-CN' }); // 语言代码由 init 内部按 SUPPORTED 校验
+        // 首次运行没有缓存时按系统语言猜一个，识别不到就用英文（en-US）
+        var bootLang = cachedLang || window.I18N.resolve('auto');
+        window.LaputaEnsureLocale(bootLang).then(function () {
+          window.I18N.init({ lang: bootLang });
+        });
       }
     } catch (e) { console.warn('[LaputaSnap] i18n init failed', e); }
 
@@ -4260,115 +4369,11 @@
     })();
   </script>
 
-  <!-- =========================================================================
-       pywebview 兼容 shim：把 Python 桌面后端的 window.pywebview.api
-       伪装成 Tauri 的 invoke / event.listen，使下方 Tauri 桥接块原样复用。
-       浏览器原型环境（无 pywebview、无 Tauri）完全不介入。
-       ========================================================================= -->
-  <script>
-  (function () {
-    'use strict';
-    // pywebview 的 api 在页面加载后异步注入，必须延迟初始化，不能同步检测。
-    function lsShimBoot() {
-      if (window.__LSNativeBooted) return true;
-      if (!window.pywebview || !window.pywebview.api) return false;
-      window.__LSNativeBooted = true;
-      const api = window.pywebview.api;
-
-    // ===== 桌面原生模式：隐藏 HTML 视觉原型的演示专用内容 =====
-    // 原型里的「SnapPro 视觉原型」演示控制台、三张假桌面场景、预置示例标注
-    // 仅供开发演示，正式软件里绝不能出现在截图界面上。
-    (function applyDesktopMode() {
-      try {
-        document.documentElement.classList.add('ls-native');
-        // 顶部演示控制台（body 下唯一的 header）
-        const demo = document.querySelector('body > header');
-        if (demo) demo.style.display = 'none';
-        // 假桌面场景（数据看板/代码/文档）
-        const wallpaper = document.getElementById('desktopWallpaper');
-        if (wallpaper) wallpaper.style.display = 'none';
-        // 原型演示用的设置入口（正式版由托盘 / 主菜单进入）
-        const launcher = document.getElementById('settingsLauncher');
-        if (launcher) launcher.style.display = 'none';
-        // 截图编辑全屏层（无边框全屏窗口）下的深色背景：截图按原屏幕坐标落在原位
-        if (!document.getElementById('lsCaptureStyle')) {
-          const st = document.createElement('style');
-          st.id = 'lsCaptureStyle';
-          st.textContent = 'html.ls-capture,html.ls-capture body{background:#0b0b0c !important;overflow:hidden !important;}' +
-            'html.ls-capture body > header,html.ls-capture #settingsLauncher{display:none !important;}' +
-            // 框选完成后（编辑层）：选区外继续压暗（与选区阶段压暗程度一致，切换不跳亮度），
-            // 选区保持原亮度，和微信/QQ 截图一致的「就地标注」观感
-            'html.ls-capture #overlayLayer{display:block !important;z-index:2 !important;pointer-events:none !important;}' +
-            'html.ls-capture #maskTop,html.ls-capture #maskBottom,html.ls-capture #maskLeft,html.ls-capture #maskRight{display:block !important;background:rgba(0,0,0,var(--ls-mask-opacity,0.61)) !important;}' +
-            'html.ls-capture.ls-mask-off #maskTop,html.ls-capture.ls-mask-off #maskBottom,html.ls-capture.ls-mask-off #maskLeft,html.ls-capture.ls-mask-off #maskRight{display:none !important;}' +
-            'html.ls-capture #desktopCaptureHost{z-index:1 !important;}' +
-            // 调整选区尺寸时不出现阴影
-            'html.ls-capture #selectionBox{box-shadow:none !important;border-color:var(--ls-accent,#3b82f6) !important;}' +
-            'html.ls-capture .crop-handle{box-shadow:none !important;}' +
-            'html.ls-capture #dimensionBadge{box-shadow:none !important;}';
-          document.head.appendChild(st);
-        }
-        // 清空预置演示标注：等 onload 初始化完成后再清
-        const clearDemo = function () {
-          try {
-            if (typeof state !== 'undefined' && state && Array.isArray(state.annotations)) {
-              state.annotations = [];
-              state.selectedIndex = -1;
-              if (typeof renderCanvas === 'function') renderCanvas();
-            }
-          } catch (e) {}
-        };
-        if (document.readyState === 'complete') setTimeout(clearDemo, 30);
-        else window.addEventListener('load', function () { setTimeout(clearDemo, 30); });
-      } catch (e) { console.warn('[LaputaSnap] desktop mode apply failed', e); }
-    })();
-
-    const listeners = {};
-    window.__TAURI_INTERNALS__ = {
-      invoke: function (cmd, args) {
-        const fn = api[cmd];
-        if (typeof fn !== 'function') {
-          return Promise.reject(new Error('原生命令不存在: ' + cmd));
-        }
-        return Promise.resolve(fn(args || {}));
-      }
-    };
-    window.__TAURI__ = {
-      event: {
-        listen: function (event, handler) {
-          (listeners[event] = listeners[event] || []).push(handler);
-          return Promise.resolve(function () {
-            listeners[event] = (listeners[event] || []).filter(h => h !== handler);
-          });
-        },
-        emit: function (event, detail) {
-          (listeners[event] || []).forEach(h => h({ payload: detail }));
-          return Promise.resolve();
-        }
-      }
-    };
-    // Python 主动推送事件入口
-    window.__lsEmit = function (event, detail) {
-      (listeners[event] || []).forEach(h => h({ payload: detail }));
-    };
-    window.__LS_PYWEBVIEW__ = true;
-      return true;
-    }
-    // 等待 pywebview 注入 api：try now, 监听事件, 轮询兜底
-    if (!lsShimBoot()) {
-      window.addEventListener('pywebviewready', lsShimBoot);
-      let tries = 0;
-      const timer = setInterval(function () {
-        if (lsShimBoot() || ++tries > 100) clearInterval(timer);
-      }, 100);
-    }
-  })();
-  </script>
 
   <!-- =========================================================================
-       LaputaSnap 原生桥接层（Tauri 2）
-       仅在桌面端（window.__TAURI_INTERNALS__ 存在）生效；
-       浏览器打开 HTML 时完全不介入，原型交互保持原样。
+       LaputaSnap 原生桥接层
+       仅在桌面端（window.__TAURI_INTERNALS__ 由 C# 宿主注入）生效；
+       浏览器直接打开 HTML 时完全不介入。
        采用「后加载覆盖」：不改动上方任何原有函数体。
        ========================================================================= -->
   <script>
@@ -4378,7 +4383,7 @@
     function lsBridgeBoot() {
       const INV = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
       const IS_NATIVE = typeof INV === 'function';
-      if (!IS_NATIVE) return false; // 纯 HTML 原型 / 尚未就绪
+      if (!IS_NATIVE) return false; // 非桌面运行时（浏览器直接打开）不做原生桥接
       if (window.__LSBridgeBooted) return true;
       window.__LSBridgeBooted = true;
 
@@ -4449,6 +4454,8 @@
     // 桌面端需用原生配置再加载一次并重新应用到工具。
     if (window.LaputaSnapSettings && typeof window.LaputaSnapSettings.loadSettings === 'function') {
       window.LaputaSnapSettings.loadSettings();
+      if (typeof window.LaputaSnapSettings.syncVersion === 'function') window.LaputaSnapSettings.syncVersion();
+      if (typeof window.LaputaSnapSettings.autoCheckOnStartup === 'function') window.LaputaSnapSettings.autoCheckOnStartup();
     }
 
     // ---------- 工具函数：把画布合成成 PNG base64 ----------
@@ -4514,6 +4521,8 @@
             const sp = document.getElementById('settingsPanel');
             if (sp) sp.classList.remove('is-open');
           }
+          // 标注编辑需要底层画布，退出「只有设置」模式
+          document.documentElement.classList.remove('ls-settings-only');
         } catch (e) {}
         const b64 = payload && (payload.pngBase64 || payload.png_base64);
         if (!b64) throw new Error('截图数据为空');
@@ -4528,6 +4537,10 @@
         const inPlace = document.documentElement.classList.contains('ls-native') &&
           payload.left !== undefined && payload.top !== undefined &&
           payload.screenLeft !== undefined && payload.screenTop !== undefined;
+        // 桌面端只要进入编辑层就视为「编辑态」：工具条 / 选区框 / 画布恢复显示
+        if (document.documentElement.classList.contains('ls-native')) {
+          document.documentElement.classList.add('ls-capture');
+        }
         if (inPlace) {
           document.documentElement.classList.add('ls-capture');
           dispW = cssW; dispH = cssH;
@@ -4772,16 +4785,8 @@
           return;
         }
         const s = currentSettings();
-        const text = await window.LaputaSnapNative.runOcr(composeBase64(), (s && s.screenshot.ocrLanguage) || 'mixed');
-        const modal = document.getElementById('ocrModal');
-        const ta = document.getElementById('ocrResultTextarea');
-        if (ta) ta.value = text;
-        if (modal) {
-          const left = Math.min(window.innerWidth - 380, Math.max(16, state.crop.x + 24));
-          const top = Math.min(window.innerHeight - 280, Math.max(56, state.crop.y + 24));
-          modal.style.left = left + 'px'; modal.style.top = top + 'px';
-          modal.classList.remove('hidden');
-        }
+        const result = await window.LaputaSnapNative.runOcr(composeBase64(), (s && s.screenshot.ocrLanguage) || 'mixed');
+        if (window.openOcrPanel) window.openOcrPanel(result);
       } catch (e) {
         showToast('OCR 识别失败：' + (e.message || e));
       } finally {
@@ -4804,6 +4809,8 @@
     // ---------- 8.1 Esc 关闭编辑窗口（微信/QQ 习惯） ----------
     window.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      var _ocrP = document.getElementById('lsOcrPanel');
+      if (_ocrP && !_ocrP.classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); window.closeOcrPanel(); return; }
       // 正在输入文字/气泡：Esc 先只取消这段输入，不关闭整个编辑层
       if (typeof pendingTextPos !== 'undefined' && pendingTextPos) {
         e.preventDefault();
@@ -4813,8 +4820,6 @@
       }
       const panel = document.getElementById('settingsPanel');
       if (panel && panel.classList.contains('is-open')) return;
-      const ocr = document.getElementById('ocrModal');
-      if (ocr && !ocr.classList.contains('hidden')) return;
       // 只在截图编辑层里响应 Esc 关闭
       if (!document.documentElement.classList.contains('ls-capture')) return;
       e.preventDefault();
@@ -4852,7 +4857,6 @@
       return true;
     }
     if (!lsBridgeBoot()) {
-      window.addEventListener('pywebviewready', lsBridgeBoot);
       let tries = 0;
       const timer = setInterval(function () {
         if (lsBridgeBoot() || ++tries > 100) clearInterval(timer);
@@ -4860,5 +4864,1039 @@
     }
   })();
   </script>
+
+  
+  
+  <!-- ===================================================================
+       OCR 识别面板（微信截图取字式：左图逐词框选、右侧文字联动加深）
+       独立 UI 层，不侵入原有截图 / 标注 / 保存逻辑
+       =================================================================== -->
+  <style id="ls-ocr-style">
+    /* 浮层遮罩：让 OCR 变成一个「窗口」，而不是接管整个屏幕 */
+    #lsOcrBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      background: rgba(3, 5, 9, 0.52);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+    #lsOcrBackdrop.hidden { display: none; }
+
+    #lsOcrPanel {
+      position: fixed;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px 8px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 520px at 6% -12%, rgba(10, 132, 255, 0.20), transparent 62%),
+        radial-gradient(760px 480px at 98% 0%, rgba(94, 92, 230, 0.16), transparent 62%),
+        rgba(9, 13, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 48px 130px -50px rgba(0, 0, 0, 0.98), 0 0 0 1px rgba(0, 0, 0, 0.35);
+      -webkit-backdrop-filter: blur(30px) saturate(155%);
+      backdrop-filter: blur(30px) saturate(155%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      color: #E9EDF5;
+      overflow: hidden;
+    }
+
+    #lsOcrPanel.hidden { display: none; }
+
+    /* 八向拖拽改窗口大小 */
+    .ls-ocr-rz { position: absolute; z-index: 6; }
+    .ls-ocr-rz.n  { top: 0; left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+    .ls-ocr-rz.s  { bottom: 0; left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+    .ls-ocr-rz.w  { left: 0; top: 14px; bottom: 14px; width: 7px; cursor: ew-resize; }
+    .ls-ocr-rz.e  { right: 0; top: 14px; bottom: 14px; width: 7px; cursor: ew-resize; }
+    .ls-ocr-rz.nw { left: 0; top: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+    .ls-ocr-rz.ne { right: 0; top: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .ls-ocr-rz.sw { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .ls-ocr-rz.se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+
+    /* 右下角视觉把手 */
+    .ls-ocr-grip {
+      position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px;
+      opacity: .35; pointer-events: none;
+      background:
+        linear-gradient(135deg, transparent 45%, #9FB0C6 45%, #9FB0C6 55%, transparent 55%),
+        linear-gradient(135deg, transparent 68%, #9FB0C6 68%, #9FB0C6 78%, transparent 78%);
+    }
+
+    .ls-ocr-toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px 6px 14px;
+      border-radius: 13px;
+      background: rgba(18, 22, 32, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 22px 60px -30px rgba(0, 0, 0, 0.95);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+      cursor: grab;
+      user-select: none;
+    }
+    .ls-ocr-toolbar.dragging { cursor: grabbing; }
+    .ls-ocr-toolbar .ls-ocr-title { cursor: grab; }
+
+    .ls-ocr-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+    .ls-ocr-dot { width: 7px; height: 7px; border-radius: 999px; background: #30D158; box-shadow: 0 0 10px rgba(48, 209, 88, 0.9); }
+    .ls-ocr-badge {
+      font-size: 10px; padding: 2px 7px; border-radius: 6px;
+      background: rgba(10, 132, 255, 0.16); color: #7FBBFF;
+      border: 1px solid rgba(10, 132, 255, 0.28);
+    }
+
+    .ls-ocr-actions { display: flex; align-items: center; gap: 2px; }
+    .ls-ocr-actions .tool-btn {
+      height: 30px;
+      min-width: 30px;
+      padding: 0 6px;
+      border-radius: 8px;
+      color: #C6D0DE;
+    }
+    .ls-ocr-actions .tool-btn:hover { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+    .ls-ocr-actions .tool-btn:active { transform: translateY(1px); }
+    .ls-ocr-actions .tool-btn.accent { color: #59AEFF; }
+    .ls-ocr-actions .tool-btn.accent:hover { background: rgba(10, 132, 255, 0.20); color: #8FC7FF; }
+    .ls-ocr-actions .tool-btn.muted { color: #8C97AA; }
+    .ls-ocr-actions .tool-divider { background: rgba(255, 255, 255, 0.12); margin: 0 4px; }
+
+    .ls-ocr-body { flex: 1 1 auto; display: flex; gap: 12px; min-height: 0; }
+
+    .ls-ocr-stage {
+      flex: 1 1 auto;
+      min-width: 0;
+      position: relative;
+      overflow: auto;
+      border-radius: 16px;
+      background: #0A0E16;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.95);
+    }
+
+    .ls-ocr-holder { position: relative; transform-origin: 0 0; }
+    .ls-ocr-holder img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+
+    /* 词级命中框：纯视觉层，不再接收鼠标（选择交给下面的原生文字层） */
+    .ls-ocr-wbox {
+      position: absolute;
+      border-radius: 2px;
+      border: 1px solid transparent;
+      background: transparent;
+      pointer-events: none;
+      transition: background .1s, border-color .1s;
+    }
+    .ls-ocr-wbox:hover { background: rgba(10, 132, 255, 0.16); border-color: rgba(10, 132, 255, 0.45); }
+    .ls-ocr-wbox.on {
+      background: rgba(10, 132, 255, 0.34);
+      border-color: rgba(120, 190, 255, 0.95);
+    }
+
+    /* 原生文字选择层：每个字一个透明字块，像选网页文字一样拖动即可精确选字 */
+    .ls-ocr-sel { position: absolute; inset: 0; z-index: 2; user-select: text; }
+    /* 页面全局 * { user-select: none } 会直接命中每个字块，必须显式覆盖回来，否则根本选不中 */
+    .ls-ocr-sel, .ls-ocr-sel * {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-user-drag: none;
+    }
+    .ls-ocr-c {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      white-space: pre;
+      overflow: hidden;
+      line-height: 1;
+      cursor: text;
+      border-radius: 2px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    }
+    .ls-ocr-c::selection { background: rgba(10, 132, 255, 0.38); color: transparent; }
+    .ls-ocr-sel.dragging { cursor: text; }
+
+    .ls-ocr-marquee {
+      position: absolute;
+      border: 1px solid rgba(120, 190, 255, 0.9);
+      background: rgba(10, 132, 255, 0.14);
+      border-radius: 3px;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* 右栏：标题栏（全部文字 / 已选 N 字 / 清除选中）+ 文本 + 底栏 */
+    .ls-ocr-side {
+      flex: 0 0 26%;
+      min-width: 230px;
+      max-width: 380px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ls-ocr-side-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 2px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ls-ocr-side-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #DDE5F0; }
+    .ls-ocr-chip {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06); color: #8C97AA;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: background .12s, color .12s, border-color .12s;
+    }
+    .ls-ocr-chip.on {
+      background: rgba(10, 132, 255, 0.18); color: #8FC7FF;
+      border-color: rgba(10, 132, 255, 0.34);
+    }
+    .ls-ocr-link {
+      background: none; border: 0; cursor: pointer;
+      font-size: 11.5px; color: #8C97AA; padding: 3px 6px; border-radius: 6px;
+      transition: background .12s, color .12s;
+    }
+    .ls-ocr-link:hover { background: rgba(255, 255, 255, 0.08); color: #E9EDF5; }
+    .ls-ocr-link.accent { color: #59AEFF; }
+    .ls-ocr-link.accent:hover { background: rgba(10, 132, 255, 0.18); color: #8FC7FF; }
+    .ls-ocr-side-ft {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 10.5px; color: #6F7A8C; padding: 2px 2px 0;
+    }
+    .ls-ocr-zoom {
+      font-size: 10.5px; color: #8C97AA;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px; border-radius: 5px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .ls-ocr-text {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px 10px 12px;
+      border-radius: 16px;
+      background: rgba(18, 22, 32, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.95);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      line-height: 1.8;
+      font-size: 12.5px;
+      color: #C6D0DE;
+      user-select: text;
+    }
+
+    .ls-ocr-line {
+      padding: 1px 6px;
+      border-radius: 6px;
+      border-left: 2px solid transparent;
+      transition: background .12s, border-color .12s;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ls-ocr-line:hover { background: rgba(255, 255, 255, 0.04); }
+
+    .ls-w {
+      border-radius: 3px;
+      cursor: pointer;
+      padding: 1px 0;
+      transition: background .1s, color .1s;
+    }
+    .ls-w:hover { background: rgba(255, 255, 255, 0.09); }
+    .ls-w.on {
+      background: rgba(10, 132, 255, 0.45);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(120, 190, 255, 0.35) inset;
+    }
+
+    .ls-ocr-empty { padding: 24px; text-align: center; color: #7C8798; font-size: 12.5px; }
+
+    /* 深色细滚动条，避免 Windows 原生白条破坏风格 */
+    .ls-ocr-stage::-webkit-scrollbar, .ls-ocr-text::-webkit-scrollbar { width: 10px; height: 10px; }
+    .ls-ocr-stage::-webkit-scrollbar-track, .ls-ocr-text::-webkit-scrollbar-track { background: transparent; }
+    .ls-ocr-stage::-webkit-scrollbar-thumb, .ls-ocr-text::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .ls-ocr-stage::-webkit-scrollbar-thumb:hover, .ls-ocr-text::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.30);
+      background-clip: padding-box;
+    }
+    .ls-ocr-stage::-webkit-scrollbar-corner { background: transparent; }
+
+    .ls-ocr-foot {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #8C97AA;
+      padding: 0 6px;
+      letter-spacing: 0.01em;
+    }
+  </style>
+
+  <div id="lsOcrBackdrop" class="hidden"></div>
+  <div id="lsOcrPanel" class="hidden">
+    <div class="ls-ocr-rz n"></div><div class="ls-ocr-rz s"></div>
+    <div class="ls-ocr-rz w"></div><div class="ls-ocr-rz e"></div>
+    <div class="ls-ocr-rz nw"></div><div class="ls-ocr-rz ne"></div>
+    <div class="ls-ocr-rz sw"></div><div class="ls-ocr-rz se"></div>
+    <div class="ls-ocr-grip"></div>
+    <div class="ls-ocr-toolbar">
+      <div class="ls-ocr-title">
+        <span class="ls-ocr-dot"></span>
+        <span>提取文字</span>
+        <span class="ls-ocr-zoom" id="lsOcrZoom">100%</span>
+        <span class="ls-ocr-badge" id="lsOcrBadge">Windows OCR</span>
+      </div>
+      <div class="ls-ocr-actions">
+        <button class="tool-btn" data-ocr-act="pin" data-tip="贴图置顶"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></button>
+        <button class="tool-btn" data-ocr-act="zoomIn" data-tip="放大"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.7" y2="16.7"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+        <button class="tool-btn" data-ocr-act="zoomOut" data-tip="缩小"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.7" y2="16.7"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+        <button class="tool-btn" data-ocr-act="zoomFit" data-tip="1:1 实际像素"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.5 15V9l-1.6 1"/><path d="M15 9v6l1.6-1"/></svg></button>
+        <div class="tool-divider"></div>
+        <button class="tool-btn" data-ocr-act="edit" data-tip="返回编辑"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg></button>
+        <button class="tool-btn" data-ocr-act="save" data-tip="保存图片"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+        <button class="tool-btn accent" data-ocr-act="copy" data-tip="复制识别文字"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>
+        <div class="tool-divider"></div>
+        <button class="tool-btn muted" data-ocr-act="close" data-tip="关闭 (Esc)"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="ls-ocr-body">
+      <div class="ls-ocr-stage" id="lsOcrStage">
+        <div class="ls-ocr-holder" id="lsOcrHolder">
+          <img id="lsOcrImg" alt="截图" />
+          <div id="lsOcrBoxes" style="position:absolute;inset:0;"></div>
+          <div class="ls-ocr-sel" id="lsOcrSel"></div>
+          <div class="ls-ocr-marquee" id="lsOcrMarquee"></div>
+        </div>
+      </div>
+
+      <aside class="ls-ocr-side">
+        <div class="ls-ocr-side-hd">
+          <div class="ls-ocr-side-title">
+            <span>全部文字</span>
+            <span class="ls-ocr-chip" id="lsOcrCount">已选 0 字</span>
+          </div>
+          <button class="ls-ocr-link" data-ocr-act="clear">清除选中</button>
+        </div>
+        <div class="ls-ocr-text" id="lsOcrText"></div>
+        <div class="ls-ocr-side-ft">
+          <span>拖动可选跨行文字，右侧同步高亮</span>
+          <button class="ls-ocr-link accent" data-ocr-act="copyAll">复制全文</button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="ls-ocr-foot">
+      <span>点字选中 · 拖拽框选多个字</span>
+      <span id="lsOcrStat"></span>
+    </div>
+  </div>
+
+  <script id="ls-ocr-script">
+  (function () {
+    'use strict';
+    var S = { lines: [], flat: [], sel: {}, zoom: 1, baseW: 0, baseH: 0, dragging: false, startX: 0, startY: 0 };
+
+    function el(id) { return document.getElementById(id); }
+    function panelEl() { return el('lsOcrPanel'); }
+
+    // ---------- 窗口化 + 可调大小 ----------
+    var MIN_W = 760, MIN_H = 460;
+    var WIN = { w: 0, h: 0, x: 0, y: 0 };
+    var _fullRect = null;
+
+    function vw() { return document.documentElement.clientWidth || window.innerWidth || 1280; }
+    function vh() { return document.documentElement.clientHeight || window.innerHeight || 800; }
+
+    function loadWin() {
+      try {
+        var raw = localStorage.getItem('lsOcrWin');
+        if (raw) { var o = JSON.parse(raw); if (o && o.w > 200 && o.h > 160) return o; }
+      } catch (e) { }
+      return null;
+    }
+    function saveWin() { try { localStorage.setItem('lsOcrWin', JSON.stringify(WIN)); } catch (e) { } }
+
+    function applyWin(r) {
+      var p = panelEl(); if (!p) return;
+      var w = Math.max(MIN_W, Math.min(r.w, vw() - 24));
+      var h = Math.max(MIN_H, Math.min(r.h, vh() - 24));
+      var x = Math.max(6, Math.min(r.x, vw() - w - 6));
+      var y = Math.max(6, Math.min(r.y, vh() - h - 6));
+      WIN = { w: Math.round(w), h: Math.round(h), x: Math.round(x), y: Math.round(y) };
+      p.style.width = WIN.w + 'px';
+      p.style.height = WIN.h + 'px';
+      p.style.left = WIN.x + 'px';
+      p.style.top = WIN.y + 'px';
+    }
+
+    function layoutWin() {
+      var saved = loadWin();
+      if (saved) { applyWin(saved); return; }
+      // 默认窗口开得更大：左侧截图要够大才看得清，右侧文本栏按比例收窄
+      var w = Math.min(1440, Math.round(vw() * 0.92));
+      var h = Math.min(920, Math.round(vh() * 0.90));
+      applyWin({ w: w, h: h, x: Math.round((vw() - w) / 2), y: Math.round((vh() - h) / 2) });
+    }
+
+    function bindWinDrag() {
+      var p = panelEl(), bar = p ? p.querySelector('.ls-ocr-toolbar') : null;
+      if (!bar || bar.dataset.lsBound) return;
+      bar.dataset.lsBound = '1';
+      bar.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        if (e.target.closest && e.target.closest('button')) return;
+        var sx = e.clientX, sy = e.clientY, ox = WIN.x, oy = WIN.y;
+        bar.classList.add('dragging');
+        function mv(ev) { applyWin({ w: WIN.w, h: WIN.h, x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy) }); }
+        function up() {
+          document.removeEventListener('mousemove', mv);
+          document.removeEventListener('mouseup', up);
+          bar.classList.remove('dragging'); saveWin();
+        }
+        document.addEventListener('mousemove', mv);
+        document.addEventListener('mouseup', up);
+        e.preventDefault();
+      });
+      bar.addEventListener('dblclick', function (e) {
+        if (e.target.closest && e.target.closest('button')) return;
+        if (_fullRect) { applyWin(_fullRect); _fullRect = null; }
+        else {
+          _fullRect = { w: WIN.w, h: WIN.h, x: WIN.x, y: WIN.y };
+          applyWin({ w: vw() - 40, h: vh() - 40, x: 20, y: 20 });
+        }
+        S.zoom = 'fit'; applyZoom();
+      });
+    }
+
+    function bindWinResize() {
+      var p = panelEl(); if (!p) return;
+      var hs = p.querySelectorAll('.ls-ocr-rz');
+      for (var i = 0; i < hs.length; i++) {
+        var h = hs[i];
+        if (h.dataset.lsBound) continue;
+        h.dataset.lsBound = '1';
+        h.addEventListener('mousedown', function (e) {
+          if (e.button !== 0) return;
+          e.preventDefault(); e.stopPropagation();
+          var dir = this.className.replace('ls-ocr-rz', '').trim();
+          var sx = e.clientX, sy = e.clientY;
+          var s = { x: WIN.x, y: WIN.y, w: WIN.w, h: WIN.h };
+          function mv(ev) {
+            var dx = ev.clientX - sx, dy = ev.clientY - sy;
+            var nx = s.x, ny = s.y, nw = s.w, nh = s.h;
+            if (dir.indexOf('e') >= 0) nw = s.w + dx;
+            if (dir.indexOf('w') >= 0) { nw = s.w - dx; nx = s.x + dx; }
+            if (dir.indexOf('s') >= 0) nh = s.h + dy;
+            if (dir.indexOf('n') >= 0) { nh = s.h - dy; ny = s.y + dy; }
+            if (nw < MIN_W) { if (dir.indexOf('w') >= 0) nx = s.x + (s.w - MIN_W); nw = MIN_W; }
+            if (nh < MIN_H) { if (dir.indexOf('n') >= 0) ny = s.y + (s.h - MIN_H); nh = MIN_H; }
+            applyWin({ w: nw, h: nh, x: nx, y: ny });
+            S.zoom = 'fit'; applyZoom();
+          }
+          function up() {
+            document.removeEventListener('mousemove', mv);
+            document.removeEventListener('mouseup', up);
+            saveWin(); S.zoom = 'fit'; applyZoom();
+          }
+          document.addEventListener('mousemove', mv);
+          document.addEventListener('mouseup', up);
+        });
+      }
+    }
+
+    var CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\u3000-\u303f\uff01-\uff60]/;
+    // 中文之间不加空格，英文/数字之间留一个空格，与 Windows OCR 的分词方式对齐
+    function needSpace(prev, next) {
+      if (!prev || !next) return false;
+      var a = prev.charAt(prev.length - 1);
+      var b = next.charAt(0);
+      return !(CJK_RE.test(a) || CJK_RE.test(b));
+    }
+
+    function applyZoom() {
+      var holder = el('lsOcrHolder');
+      var stage = el('lsOcrStage');
+      if (!holder || !stage) return;
+      if (S.zoom === 'fit' || !S.zoom) {
+        var pad = 16;
+        var aw = Math.max(80, stage.clientWidth - pad);
+        var ah = Math.max(80, stage.clientHeight - pad);
+        var z = Math.min(aw / Math.max(1, S.baseW), ah / Math.max(1, S.baseH), 1);
+        S.zoom = z > 0 ? z : 1;
+      }
+      // 直接按缩放后的尺寸布局（不用 transform，避免撑出多余的滚动条）
+      var w = Math.max(40, Math.round(S.baseW * S.zoom));
+      var h = Math.max(40, Math.round(S.baseH * S.zoom));
+      holder.style.width = w + 'px';
+      holder.style.height = h + 'px';
+      holder.style.transform = 'none';
+      // 图片小于舞台时居中显示，大于舞台时留 14px 边距可滚动
+      var pad2 = 14;
+      var mx = Math.max(pad2, Math.round((stage.clientWidth - w) / 2));
+      var my = Math.max(pad2, Math.round((stage.clientHeight - h) / 2));
+      holder.style.margin = my + 'px ' + mx + 'px';
+      var zl = el('lsOcrZoom');
+      if (zl) zl.textContent = Math.round(S.zoom * 100) + '%';
+      sizeChars();
+      renderChars();
+    }
+
+    function buildFlat() {
+      S.flat = [];
+      S.lines.forEach(function (ln, li) {
+        var words = ln.words || [];
+        if (words.length) {
+          words.forEach(function (w, wi) {
+            S.flat.push({ li: li, wi: wi, key: li + '.' + wi, text: w.text, nx: w.nx, ny: w.ny, nw: w.nw, nh: w.nh });
+          });
+        } else {
+          S.flat.push({ li: li, wi: -1, key: li + '.-1', text: ln.text, nx: ln.nx, ny: ln.ny, nw: ln.nw, nh: ln.nh });
+        }
+      });
+    }
+
+    function renderBoxes() {
+      var host = el('lsOcrBoxes');
+      if (!host) return;
+      host.innerHTML = '';
+      S.flat.forEach(function (t) {
+        if (!t.nw || !t.nh) return;
+        var d = document.createElement('div');
+        d.className = 'ls-ocr-wbox' + (S.sel[t.key] ? ' on' : '');
+        d.style.left = (t.nx * 100).toFixed(3) + '%';
+        d.style.top = (t.ny * 100).toFixed(3) + '%';
+        d.style.width = (t.nw * 100).toFixed(3) + '%';
+        d.style.height = (t.nh * 100).toFixed(3) + '%';
+        d.dataset.key = t.key;
+        d.title = t.text;
+        host.appendChild(d);
+      });
+    }
+
+    // 逐字透明文字层：让浏览器原生选区的粒度就是「字」
+    function renderChars() {
+      var host = el('lsOcrSel');
+      if (!host) return;
+      host.innerHTML = '';
+      S.flat.forEach(function (t) {
+        if (!t.nw || !t.nh) return;
+        var s = document.createElement('span');
+        s.className = 'ls-ocr-c';
+        s.dataset.key = t.key;
+        s.textContent = t.text;
+        s.style.left = (t.nx * 100).toFixed(3) + '%';
+        s.style.top = (t.ny * 100).toFixed(3) + '%';
+        s.style.width = (t.nw * 100).toFixed(3) + '%';
+        s.style.height = (t.nh * 100).toFixed(3) + '%';
+        host.appendChild(s);
+      });
+      sizeChars();
+    }
+
+    function sizeChars() {
+      var host = el('lsOcrSel'), holder = el('lsOcrHolder');
+      if (!host || !holder) return;
+      var h = holder.clientHeight || 0;
+      if (h <= 0) return;
+      var cs = host.children;
+      for (var i = 0; i < cs.length; i++) {
+        var nh = parseFloat(cs[i].style.height) / 100;
+        cs[i].style.fontSize = Math.max(6, Math.round(h * nh * 0.86)) + 'px';
+      }
+    }
+
+    function renderText() {
+      var host = el('lsOcrText');
+      if (!host) return;
+      host.innerHTML = '';
+      if (!S.lines.length) {
+        var empty = document.createElement('div');
+        empty.className = 'ls-ocr-empty';
+        empty.textContent = '没有识别到文字';
+        host.appendChild(empty);
+        return;
+      }
+      S.lines.forEach(function (ln, li) {
+        var words = ln.words || [];
+        var row = document.createElement('div');
+        row.className = 'ls-ocr-line';
+        row.dataset.li = li;
+        if (words.length) {
+          var prev = '';
+          words.forEach(function (w, wi) {
+            if (needSpace(prev, w.text)) row.appendChild(document.createTextNode(' '));
+            var sp = document.createElement('span');
+            sp.className = 'ls-w' + (S.sel[li + '.' + wi] ? ' on' : '');
+            sp.dataset.key = li + '.' + wi;
+            sp.textContent = w.text;
+            row.appendChild(sp);
+            prev = w.text;
+          });
+        } else {
+          var sp2 = document.createElement('span');
+          sp2.className = 'ls-w' + (S.sel[li + '.-1'] ? ' on' : '');
+          sp2.dataset.key = li + '.-1';
+          sp2.textContent = ln.text;
+          row.appendChild(sp2);
+        }
+        host.appendChild(row);
+      });
+    }
+
+    function syncSelection() {
+      var keys = Object.keys(S.sel);
+      var map = {};
+      keys.forEach(function (k) { map[k] = true; });
+      var boxes = el('lsOcrBoxes').children;
+      for (var i = 0; i < boxes.length; i++) boxes[i].classList.toggle('on', !!map[boxes[i].dataset.key]);
+      var spans = el('lsOcrText').querySelectorAll('.ls-w');
+      for (var j = 0; j < spans.length; j++) spans[j].classList.toggle('on', !!map[spans[j].dataset.key]);
+      var stat = el('lsOcrStat');
+      if (stat) stat.textContent = '共 ' + S.lines.length + ' 行 · ' + S.flat.length + ' 字';
+      var cnt = el('lsOcrCount');
+      if (cnt) cnt.textContent = keys.length ? ('已选 ' + keys.length + ' 字') : '已选 0 字';
+      if (cnt) cnt.classList.toggle('on', keys.length > 0);
+    }
+
+    function toggleKey(key) {
+      if (!key) return;
+      if (S.sel[key]) delete S.sel[key]; else S.sel[key] = true;
+      syncSelection();
+    }
+
+    function toggleLine(li) {
+      var keys = S.flat.filter(function (t) { return t.li === li; });
+      var allOn = keys.length > 0 && keys.every(function (t) { return S.sel[t.key]; });
+      keys.forEach(function (t) { if (allOn) delete S.sel[t.key]; else S.sel[t.key] = true; });
+      syncSelection();
+    }
+
+    function selectedText() {
+      var picked = S.flat.filter(function (t) { return S.sel[t.key]; });
+      if (!picked.length) {
+        return S.lines.map(function (ln) { return ln.text; }).join('\n');
+      }
+      var out = [];
+      var cur = '';
+      var lastLi = -1;
+      var prevText = '';
+      picked.forEach(function (t) {
+        if (t.li !== lastLi) {
+          if (cur) out.push(cur);
+          cur = t.text;
+          lastLi = t.li;
+        } else {
+          if (needSpace(prevText, t.text)) cur += ' ';
+          cur += t.text;
+        }
+        prevText = t.text;
+      });
+      if (cur) out.push(cur);
+      return out.join('\n');
+    }
+
+    function fallbackLines(text) {      var raw = String(text || '').split(/\r?\n/);
+      var n = Math.max(1, raw.length);
+      var out = [];
+      raw.forEach(function (t, i) {
+        if (!t.trim()) return;
+        out.push({ text: t, nx: 0.04, ny: 0.02 + (i / n) * 0.94, nw: 0.92, nh: Math.max(0.02, 0.9 / n), words: [] });
+      });
+      return out;
+    }
+
+    // 取当前编辑层里那张图：优先用页面自带的 composeBase64（不可达时回退到底图 + 标注画布自行合成）
+    function grabImageUri() {
+      try {
+        if (typeof composeBase64 === 'function') {
+          var b = composeBase64();
+          if (b) return 'data:image/png;base64,' + b;
+        }
+      } catch (e0) {}
+      try {
+        var bg = document.getElementById('capturedBackground');
+        if (!bg || !bg.src || bg.src.indexOf('data:') !== 0) return '';
+        var ann = document.getElementById('annotationCanvas');
+        if (ann && ann.width > 1 && ann.height > 1) {
+          var c = document.createElement('canvas');
+          c.width = bg.naturalWidth || ann.width;
+          c.height = bg.naturalHeight || ann.height;
+          var g = c.getContext('2d');
+          g.drawImage(bg, 0, 0, c.width, c.height);
+          g.drawImage(ann, 0, 0, c.width, c.height);
+          return c.toDataURL('image/png');
+        }
+        return bg.src;
+      } catch (e1) {}
+      return '';
+    }
+
+    // 中文字/符号逐字拆开：Windows OCR 偶尔把一整行并成一个 word，
+    // 这里统一拆成单字，保证「点一个字 = 右侧一个字加深」的 1:1 对应
+    var CJK_ONLY = /^[\u3400-\u4dbf\u4e00-\u9fff\u3000-\u303f\uff01-\uff60]+$/;
+
+    function splitCjkWord(w) {
+      var t = String(w.text || '');
+      if (t.length <= 1 || !CJK_ONLY.test(t)) return [w];
+      var out = [];
+      var cw = (w.nw || 0) / t.length;
+      for (var i = 0; i < t.length; i++) {
+        out.push({ text: t.charAt(i), nx: (w.nx || 0) + cw * i, ny: w.ny, nw: cw, nh: w.nh });
+      }
+      return out;
+    }
+
+    function expandWords(words, line) {
+      var out = [];
+      if (words && words.length) {
+        words.forEach(function (w) { out = out.concat(splitCjkWord(w)); });
+        return out;
+      }
+      // 没有词框时，用整行的框按字数均分，仍然保证逐字可选
+      var t = String((line && line.text) || '');
+      if (!t.length) return out;
+      var n = t.length;
+      var w0 = (line && line.nw) || 0, h0 = (line && line.nh) || 0;
+      var x0 = (line && line.nx) || 0, y0 = (line && line.ny) || 0;
+      for (var i = 0; i < n; i++) {
+        out.push({ text: t.charAt(i), nx: x0 + (w0 / n) * i, ny: y0, nw: w0 / n, nh: h0 });
+      }
+      return out;
+    }
+
+    window.openOcrPanel = function (result) {
+      try {
+        var text = typeof result === 'string' ? result : (result && result.text) || '';
+        var lines = (result && result.lines) || [];
+        if (!lines.length) lines = fallbackLines(text);
+
+        S.lines = lines.map(function (l) {
+          var words = [];
+          var rawW = (l && l.words) || [];
+          rawW.forEach(function (w) {
+            if (!w || !w.text) return;
+            words.push({
+              text: String(w.text),
+              nx: Number(w.nx) || 0,
+              ny: Number(w.ny) || 0,
+              nw: Number(w.nw) || 0,
+              nh: Number(w.nh) || 0
+            });
+          });
+          return {
+            text: (l && l.text) || '',
+            nx: Number(l && l.nx) || 0,
+            ny: Number(l && l.ny) || 0,
+            nw: Number(l && l.nw) || 0,
+            nh: Number(l && l.nh) || 0,
+            words: expandWords(words, l)
+          };
+        });
+        S.sel = {};
+        buildFlat();
+
+        var uri = grabImageUri();
+
+        var img = el('lsOcrImg');
+        img.onload = function () {
+          S.baseW = img.naturalWidth || 900;
+          S.baseH = img.naturalHeight || 560;
+          img.style.display = 'block';
+          S.zoom = 'fit';
+          applyZoom();
+        };
+        img.onerror = function () { img.style.display = 'none'; };
+        if (uri) { img.style.display = 'block'; img.src = uri; }
+        else { img.style.display = 'none'; S.baseW = 900; S.baseH = 560; S.zoom = 'fit'; applyZoom(); }
+
+        var badge = el('lsOcrBadge');
+        if (badge) badge.textContent = 'Windows.Media.Ocr · ' + S.lines.length + ' ' + (window.I18N && I18N.t ? I18N.t('行') : '行');
+
+        renderBoxes();
+        renderChars();
+        renderText();
+        syncSelection();
+        var bd = el('lsOcrBackdrop');
+        if (bd) bd.classList.remove('hidden');
+        layoutWin();
+        panelEl().classList.remove('hidden');
+        bindWinDrag();
+        bindWinResize();
+        S.zoom = 'fit';
+        applyZoom();
+        requestAnimationFrame(function () { layoutWin(); S.zoom = 'fit'; applyZoom(); });
+      } catch (err) {
+        try {
+          var p = el('lsOcrPanel');
+          if (p) p.classList.remove('hidden');
+          var h = el('lsOcrText');
+          if (h) h.textContent = 'ERR: ' + (err && err.message) + '\n' + ((err && err.stack) || '');
+        } catch (e1) {}
+      }
+    };
+
+    window.closeOcrPanel = function () {
+      var p = panelEl();
+      if (p) p.classList.add('hidden');
+      var bd = el('lsOcrBackdrop');
+      if (bd) bd.classList.add('hidden');
+    };
+
+    window.isOcrPanelOpen = function () {
+      var p = panelEl();
+      return !!(p && !p.classList.contains('hidden'));
+    };
+
+    // 调试用：把内部状态摊平出来（排查词级联动时使用）
+    window.__lsOcrDebug = function () {
+      return {
+        lines: S.lines.length,
+        wordsPerLine: S.lines.map(function (l) { return (l.words || []).length; }),
+        flat: S.flat.length,
+        sel: Object.keys(S.sel).length
+      };
+    };
+
+    document.addEventListener('click', function (e) {
+      var p = panelEl();
+      if (!p) return;
+      var t = e.target;
+
+      var word = (t && t.closest) ? t.closest('.ls-ocr-wbox, .ls-w') : null;
+      if (word && p.contains(word)) { toggleKey(word.dataset.key); return; }
+
+      // 只有「点字 / 框选」两种选择方式，点行空白不再整行选中，保证 1:1 对应
+
+      var btn = (t && t.closest) ? t.closest('[data-ocr-act]') : null;
+      if (!btn || !p.contains(btn)) return;
+      var act = btn.dataset.ocrAct;
+
+      if (act === 'copy' || act === 'copyAll') {
+        var txt = selectedText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            if (window.showToast) showToast('已复制识别文本');
+          }, function () { if (window.showToast) showToast('复制失败'); });
+        } else if (window.showToast) { showToast('已复制识别文本'); }
+      } else if (act === 'clear') {
+        S.sel = {};
+        try {
+          var sel = window.getSelection();
+          if (sel) sel.removeAllRanges();
+        } catch (err) {}
+        syncSelection();
+      } else if (act === 'edit' || act === 'close') {
+        window.closeOcrPanel();
+      } else if (act === 'pin') {
+        window.closeOcrPanel();
+        if (typeof window.pinScreenshot === 'function') window.pinScreenshot();
+      } else if (act === 'save') {
+        if (typeof window.downloadPNG === 'function') window.downloadPNG();
+      } else if (act === 'zoomIn' || act === 'zoomOut' || act === 'zoomFit') {
+        if (act === 'zoomFit') { S.zoom = 1; }
+        else {
+          if (S.zoom === 'fit') S.zoom = 1;
+          S.zoom = Math.max(0.1, Math.min(6, S.zoom * (act === 'zoomIn' ? 1.25 : 0.8)));
+        }
+        applyZoom();
+      }
+    });
+
+    // 原生文字选择：像选网页文字一样在左图上拖动，逐字精确联动右侧
+    function keysInSelection() {
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+      var host = el('lsOcrSel');
+      if (!host) return null;
+      if (!host.contains(sel.anchorNode) && !host.contains(sel.focusNode)) return null;
+      var keys = [];
+      var cs = host.children;
+      var ranges = [];
+      for (var r = 0; r < sel.rangeCount; r++) ranges.push(sel.getRangeAt(r));
+      for (var i = 0; i < cs.length; i++) {
+        var ok = false;
+        try { ok = sel.containsNode(cs[i], true); } catch (e) { ok = false; }
+        if (!ok) {
+          // containsNode 在部分 Chromium 版本上对绝对定位文字不可靠，用 Range.intersectsNode 兜底
+          for (var k = 0; k < ranges.length && !ok; k++) {
+            try { ok = ranges[k].intersectsNode(cs[i]); } catch (e2) { ok = false; }
+          }
+        }
+        if (ok) keys.push(cs[i].dataset.key);
+      }
+      return keys;
+    }
+
+    function syncFromNativeSelection() {
+      var keys = keysInSelection();
+      if (!keys) return;
+      S.sel = {};
+      keys.forEach(function (k) { S.sel[k] = true; });
+      syncSelection();
+    }
+
+    (function bindNativeSelection() {
+      var host = el('lsOcrSel');
+      if (!host) return;
+      var queued = false;
+      document.addEventListener('selectionchange', function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; syncFromNativeSelection(); });
+      });
+      host.addEventListener('mouseup', syncFromNativeSelection);
+      host.addEventListener('click', function (e) {
+        var t = (e.target && e.target.closest) ? e.target.closest('.ls-ocr-c') : null;
+        if (!t) return;
+        var sel = window.getSelection();
+        if (sel && !sel.isCollapsed) { syncFromNativeSelection(); return; }
+        toggleKey(t.dataset.key);
+      });
+    })();
+    window.addEventListener('resize', function () {
+      if (window.isOcrPanelOpen && window.isOcrPanelOpen()) { applyWin(WIN); S.zoom = 'fit'; applyZoom(); }
+    });
+  })();
+  </script>
+
+
+
+<style id="ls-ocr-light">
+  /* ===== OCR 面板：单层浅色表面（只保留一层背景，内部分区用发丝线，不加第二层卡片） ===== */
+  #lsOcrBackdrop {
+    background: rgba(12, 16, 24, 0.28);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+
+  #lsOcrPanel {
+    padding: 0;
+    gap: 0;
+    border-radius: 14px;
+    color: #1D1D1F;
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    box-shadow: 0 28px 70px -30px rgba(15, 23, 42, 0.42);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* 顶栏：透明，只留底部发丝线 */
+  #lsOcrPanel .ls-ocr-toolbar {
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #lsOcrPanel .ls-ocr-title { color: #1D1D1F; font-size: 13px; }
+  #lsOcrPanel .ls-ocr-dot { background: #34C759; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.16); }
+  #lsOcrPanel .ls-ocr-zoom { color: #7A828E; background: transparent; padding: 0 2px; }
+  #lsOcrPanel .ls-ocr-badge {
+    background: transparent; color: #7A828E;
+    border: 1px solid rgba(15, 23, 42, 0.10); border-radius: 6px;
+  }
+  #lsOcrPanel .ls-ocr-actions .tool-btn { color: #5A616E; background: transparent; box-shadow: none; }
+  #lsOcrPanel .ls-ocr-actions .tool-btn:hover { background: rgba(15, 23, 42, 0.055); color: #111827; }
+  #lsOcrPanel .ls-ocr-actions .tool-btn.accent { color: #0A84FF; }
+  #lsOcrPanel .ls-ocr-actions .tool-btn.accent:hover { background: rgba(10, 132, 255, 0.10); color: #0A72E8; }
+  #lsOcrPanel .ls-ocr-actions .tool-btn.muted { color: #A6ADB8; }
+  #lsOcrPanel .ls-ocr-actions .tool-divider { background: rgba(15, 23, 42, 0.08); }
+
+  #lsOcrPanel .ls-ocr-body { padding: 14px 16px; gap: 16px; }
+
+  /* 左：图片舞台，浅底无边框 */
+  #lsOcrPanel .ls-ocr-stage {
+    border-radius: 10px;
+    background: #F6F7FA;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* 右：文字区透明，靠一条竖发丝线与左侧分开 */
+  #lsOcrPanel .ls-ocr-side {
+    padding-left: 16px;
+    border-left: 1px solid rgba(15, 23, 42, 0.07);
+  }
+  #lsOcrPanel .ls-ocr-side-hd { border-bottom: 1px solid rgba(15, 23, 42, 0.07); padding: 0 0 8px; }
+  #lsOcrPanel .ls-ocr-side-title { color: #1D1D1F; }
+  #lsOcrPanel .ls-ocr-chip {
+    background: transparent; color: #7A828E; border: 1px solid rgba(15, 23, 42, 0.10);
+  }
+  #lsOcrPanel .ls-ocr-chip.on {
+    background: rgba(10, 132, 255, 0.08); color: #0A72E8; border-color: rgba(10, 132, 255, 0.24);
+  }
+  #lsOcrPanel .ls-ocr-link { color: #7A828E; background: transparent; }
+  #lsOcrPanel .ls-ocr-link:hover { background: rgba(15, 23, 42, 0.055); color: #111827; }
+  #lsOcrPanel .ls-ocr-link.accent { color: #0A84FF; }
+  #lsOcrPanel .ls-ocr-link.accent:hover { background: rgba(10, 132, 255, 0.08); color: #0A72E8; }
+  #lsOcrPanel .ls-ocr-side-ft { color: #98A0AC; padding: 8px 0 0; }
+
+  #lsOcrPanel .ls-ocr-text {
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 10px 0 8px;
+    color: #2B3038;
+  }
+  #lsOcrPanel .ls-ocr-line:hover { background: rgba(10, 132, 255, 0.045); }
+  #lsOcrPanel .ls-w:hover { background: rgba(10, 132, 255, 0.07); }
+  #lsOcrPanel .ls-w.on {
+    background: rgba(10, 132, 255, 0.16);
+    color: #0A4FB0;
+    box-shadow: none;
+  }
+  #lsOcrPanel .ls-ocr-empty { color: #98A0AC; }
+  #lsOcrPanel .ls-ocr-foot {
+    color: #98A0AC;
+    padding: 10px 18px 12px;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+  }
+  #lsOcrPanel .ls-ocr-grip { opacity: .22; background: none;
+    background-image:
+      linear-gradient(135deg, transparent 45%, #B4BCC8 45%, #B4BCC8 55%, transparent 55%),
+      linear-gradient(135deg, transparent 68%, #B4BCC8 68%, #B4BCC8 78%, transparent 78%);
+  }
+
+  /* 浅色细滚动条 */
+  #lsOcrPanel .ls-ocr-stage::-webkit-scrollbar-thumb,
+  #lsOcrPanel .ls-ocr-text::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.14); background-clip: padding-box;
+  }
+  #lsOcrPanel .ls-ocr-stage::-webkit-scrollbar-thumb:hover,
+  #lsOcrPanel .ls-ocr-text::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.26); background-clip: padding-box;
+  }
+</style>
+<style id="ls-native-polish">
+  /* 桌面端：主窗口只承载「设置中心」，其余内容不出现 */
+  html.ls-native.ls-settings-only body { background: #F2F2F7 !important; }
+
+  /* OCR 面板工具栏：气泡改到按钮下方，避免被面板圆角裁掉、悬停看不到文字 */
+  #lsOcrPanel .ls-ocr-toolbar .tool-btn[data-tip]::after {
+    top: calc(100% + 8px);
+    bottom: auto;
+    z-index: 400;
+  }
+</style>
 </body>
 </html>
