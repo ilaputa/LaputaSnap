@@ -17,8 +17,13 @@ Pick either build:
 
 | Build | How to use | Data location |
 |---|---|---|
-| Installer `LaputaSnap-Setup-x64-v3.0.0.exe` | Run it, confirm the folder (default `D:\Program Files\LaputaSnap`) | User directories such as `%APPDATA%\LaputaSnap` |
+| Installer `LaputaSnap-Setup-x64-v3.0.0.exe` | Run it and confirm the folder — the default is `D:\Program Files\LaputaSnap`, falling back to a per-user folder when `D:` is not writable | User directories such as `%APPDATA%\LaputaSnap` |
 | Portable `LaputaSnap-Portable-x64-v3.0.0.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
+
+The installer UI is English: it offers **Create a desktop shortcut**, **Create a
+Start menu shortcut** and **Launch LaputaSnap after installation** (all on by
+default), and registers the app under **Settings → Apps → Installed apps** for a
+clean uninstall.
 
 After launch the app lives in the **system tray** (dark icon at bottom right).
 Left-click the tray icon to open the main window, right-click for capture,
@@ -49,16 +54,18 @@ default; choose **Exit** from the tray menu to fully quit.
 ## 3. Annotation Editor
 
 The top bar holds the tools; the second row holds style options for the active
-tool. Every tool has a keyboard shortcut:
+tool. Every tool has a keyboard shortcut — `A` picks the arrow tool in whatever
+variant is active, `C` switches it to the curved arrow:
 
 | Key | Tool | Key | Tool |
 |---|---|---|---|
-| `V` | Select / move | `A` | Arrow |
-| `B` | Speech bubble | `N` | Step number |
+| `V` | Select / move | `A` | Arrow (current variant) |
+| `B` | Speech bubble | `C` | Arrow → curved variant |
+| `T` | Text | `N` | Step number |
 | `R` | Rectangle | `O` | Circle / ellipse |
-| `C` | Curved arrow | `L` | Polyline |
-| `P` | Pen | `H` | Highlighter |
-| `E` | Eraser | `M` | Mosaic |
+| `L` | Polyline | `P` | Pen |
+| `H` | Highlighter | `E` | Eraser |
+| `M` | Mosaic | | |
 
 General: `Ctrl+Z` undo, `Ctrl+Y` redo, `Delete` remove selected, `Esc` cancel
 the current action, and "Clear all annotations" wipes them in one click.
@@ -163,11 +170,12 @@ Check that the tray icon is present (app still running), then verify in
 Settings → Control that `F1` has not been cleared or conflicts with other
 software. Some laptops require the `Fn` combination.
 
-**Q: "JS bridge not ready, capture cancelled" or a brief white screen.**
-An occasional incompatibility between the local WebView2 Runtime and the
-WebView2 SDK used by the app. Press F1 again; if it repeats, repair/update the
-**Microsoft Edge WebView2 Runtime** or restart the app. Press `Esc` to leave a
-white screen immediately — it never gets stuck.
+**Q: F1 leaves a white overlay, or startup reports "WebView2 initialization failed".**
+The embedded browser component did not start, almost always because the
+**Microsoft Edge WebView2 Runtime** is missing, outdated or damaged. Install or
+repair the "Evergreen Runtime" from Microsoft (updating Edge also updates it),
+restart the app, then press `F1` again. A white overlay is never fatal — press
+`Esc` to leave it.
 
 **Q: The OCR button produces nothing.**
 OCR now runs offline through the Windows built-in Windows.Media.Ocr engine, so no
@@ -185,9 +193,10 @@ tolerance and time hysteresis. If it still feels off, disable the relevant
 auto-detection option in Settings → Screenshot, or simply drag a custom region.
 
 **Q: The app briefly appears in the taskbar at startup.**
-v2.1.6 and later remove the startup taskbar entry via `ITaskbarList::DeleteTab`,
-`WS_EX_TOOLWINDOW` and window-handle watching. If you still see one, it is
-usually the Windows icon/taskbar cache — restart Explorer.
+The main window is created hidden, so no taskbar entry is produced: the app
+removes the startup entry through `ITaskbarList::DeleteTab` and
+`WS_EX_TOOLWINDOW`, and watches window handles for late entries. If you still see
+one, it is usually the Windows icon/taskbar cache — restart Explorer.
 
 **Q: Where are images and settings stored? Are they uploaded?**
 Installed builds use user directories; portable builds use `data/`. All

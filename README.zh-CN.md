@@ -47,8 +47,8 @@ Tiếng Việt、Bahasa Indonesia。
 | 贴出最近一次截图 | `Ctrl+Shift+P` |
 | 取消 | `Esc` |
 
-标注快捷键：`V` 选择、`A` 箭头、`B` 气泡、`N` 序号、`R` 矩形、`O` 椭圆、
-`C` 弧形箭头、`L` 折线、`P` 画笔、`H` 荧光笔、`E` 橡皮擦、`M` 马赛克；
+标注快捷键：`V` 选择、`A` 箭头、`C` 弧形箭头、`B` 气泡、`T` 文字、`N` 序号、
+`R` 矩形、`O` 椭圆、`L` 折线、`P` 画笔、`H` 荧光笔、`E` 橡皮擦、`M` 马赛克；
 `Ctrl+Z` 撤销、`Ctrl+Y` 重做、`Delete` 删除选中、`Enter` 完成并复制；
 双击截图画布效果相同。
 
@@ -72,7 +72,7 @@ Tiếng Việt、Bahasa Indonesia。
 
 | | |
 |---|---|
-| 系统 | Windows 10（1809 及以上）/ Windows 11，64 位 |
+| 系统 | Windows 10（1903 及以上）/ Windows 11，64 位 |
 | 框架 | .NET Framework 4.8 —— Windows 10 1903+ 与 Windows 11 已内置 |
 | WebView2 | Microsoft Edge WebView2 运行时（Windows 11 与大多数已更新的 Windows 10 已内置）。若缺失，程序会给出提示并指向官方安装包 |
 
@@ -152,8 +152,6 @@ LaputaSnap/
 - **需要 WebView2 运行时**：Windows 11 与已更新的 Windows 10 自带；个别离线老系统
   需手动装一次 Evergreen 运行时。
 - OCR 识别质量取决于系统已安装的 OCR 语言包。
-- 早期实验性的 Rust/Tauri 实现与更早的 WinUI 3 原型仅保留在本地，不在本仓库，
-  也不在发布包内。
 
 ## 📚 文档
 

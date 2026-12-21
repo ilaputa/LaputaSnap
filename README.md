@@ -48,8 +48,8 @@ Default global hotkeys:
 | Pin last capture | `Ctrl+Shift+P` |
 | Cancel | `Esc` |
 
-Annotation keys: `V` Select, `A` Arrow, `B` Bubble, `N` Step, `R` Rectangle,
-`O` Ellipse, `C` Curved arrow, `L` Polyline, `P` Pen, `H` Highlighter,
+Annotation keys: `V` Select, `A` Arrow, `C` Curved arrow, `B` Bubble, `T` Text,
+`N` Step, `R` Rectangle, `O` Ellipse, `L` Polyline, `P` Pen, `H` Highlighter,
 `E` Eraser, `M` Mosaic; `Ctrl+Z` Undo, `Ctrl+Y` Redo, `Delete` Remove selected,
 `Enter` Done and copy; double-clicking the capture does the same.
 
@@ -74,7 +74,7 @@ front-end assets; there is no bundled runtime and no Python interpreter.
 
 | | |
 |---|---|
-| OS | Windows 10 (1809 or later) / Windows 11, x64 |
+| OS | Windows 10 (1903 or later) / Windows 11, x64 |
 | Framework | .NET Framework 4.8 — built into Windows 10 1903+ and Windows 11 |
 | WebView2 | Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most updated Windows 10 machines). If it is missing, the app tells you and links to the official installer |
 
@@ -164,9 +164,6 @@ LaputaSnap/
   but a clean offline install of an old Windows 10 build may need the Evergreen
   runtime installed once.
 - OCR quality depends on the OCR language packs installed in Windows.
-- An early experimental Rust/Tauri implementation and an earlier WinUI 3
-  prototype are kept locally; neither is part of this repository or the shipped
-  application.
 
 ## 📚 Documentation
 
