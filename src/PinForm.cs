@@ -213,34 +213,13 @@ namespace LaputaSnap
                 g.Clip = old;
             }
 
-            // 置顶：针形图标带一层淡蓝底（亮 = 已置顶，灭 = 未置顶）
-            if (_pinned)
-            {
-                using (var path = RoundRect(ButtonRect(0), 7))
-                using (var bg = new SolidBrush(Color.FromArgb(255, 232, 242, 255)))
-                    g.FillPath(bg, path);
-            }
-            // 普通按钮悬停底
-            for (int i = 1; i <= 4; i++)
-            {
-                if (_hotButton != i) continue;
-                using (var path = RoundRect(ButtonRect(i), 7))
-                using (var bg = new SolidBrush(Color.FromArgb(255, 237, 241, 247)))
-                    g.FillPath(bg, path);
-            }
-            DrawIcon(g, ButtonRect(0), Ico(_pinned ? 0 : 1), _hotButton == 0);
+            // 顶栏不画任何底块、悬停色块或投影：只用图标本身的亮 / 暗表示状态
+            DrawIcon(g, ButtonRect(0), Ico(_pinned ? 0 : 1), _pinned || _hotButton == 0);
             DrawIcon(g, ButtonRect(1), Ico(2), _hotButton == 1);
             DrawIcon(g, ButtonRect(2), Ico(3), _hotButton == 2);
             DrawIcon(g, ButtonRect(3), Ico(4), _hotButton == 3);
             DrawIcon(g, ButtonRect(4), Ico(5), _hotButton == 4);
-            // 关闭：红色图标 + 淡红悬停底
-            if (_hotButton == 5)
-            {
-                using (var path = RoundRect(ButtonRect(5), 7))
-                using (var bg = new SolidBrush(Color.FromArgb(255, 255, 236, 235)))
-                    g.FillPath(bg, path);
-            }
-            DrawIcon(g, ButtonRect(5), Ico(_hotButton == 5 ? 7 : 6), false);
+            DrawIcon(g, ButtonRect(5), Ico(_hotButton == 5 ? 7 : 6), _hotButton == 5);
 
             // 外轮廓描边：用设置里的「主题」色（与 F1 选区框、OCR 面板同一条线），
             // 必须最后画，否则被图片盖掉。白底窗口没有这条线就看不出边界。
@@ -302,18 +281,24 @@ namespace LaputaSnap
             return p;
         }
 
-        private static void DrawIcon(Graphics g, Rectangle r, Bitmap bmp, bool hot)
+        /// <summary>画工具栏图标：bright = 悬停/已置顶（原色全亮），否则压暗到 60%，不铺垫任何底块。</summary>
+        private static void DrawIcon(Graphics g, Rectangle r, Bitmap bmp, bool bright)
         {
-            if (hot)
-            {
-                using (var path = RoundRect(r, 7))
-                using (var bg = new SolidBrush(Color.FromArgb(38, 255, 255, 255)))
-                    g.FillPath(bg, path);
-            }
             if (bmp == null) return;
             var target = new Rectangle(r.X + (r.Width - IconSize) / 2, r.Y + (r.Height - IconSize) / 2,
                                        IconSize, IconSize);
-            g.DrawImage(bmp, target);
+            if (bright)
+            {
+                g.DrawImage(bmp, target);
+                return;
+            }
+            var matrix = new ColorMatrix();
+            matrix.Matrix33 = 0.6f;
+            using (var attr = new ImageAttributes())
+            {
+                attr.SetColorMatrix(matrix);
+                g.DrawImage(bmp, target, 0, 0, bmp.Width, bmp.Height, GraphicsUnit.Pixel, attr);
+            }
         }
 
         // ---------- 边缘改尺寸（等比：按截图原始比例缩放，禁止自由变形） ----------

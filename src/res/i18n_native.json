@@ -49,7 +49,16 @@
     "复制": "Copy",
     "切换格式": "Switch format",
     "按 {key} 键复制色值": "Press {key} to copy the color value",
-    "按 {key} 键切换色值格式": "Press {key} to switch the color format"
+    "按 {key} 键切换色值格式": "Press {key} to switch the color format",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap needs the Microsoft Edge WebView2 Runtime to run.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "It is an official Microsoft system component that ships with Windows 11; once installed the app works normally. The installer is about 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Click OK to open the official Microsoft download page:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap is missing a required component",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap hit an error. Details were written to:",
+    "LaputaSnap 出错了": "LaputaSnap error",
+    "主窗口异常": "Main window error",
+    "界面线程异常": "UI thread error",
+    "后台线程异常": "Background thread error"
   },
   "ja-JP": {
     "区域截图 (F1)": "範囲スクリーンショット (F1)",
@@ -101,7 +110,16 @@
     "复制": "コピー",
     "切换格式": "形式を切り替え",
     "按 {key} 键复制色值": "{key} キーで色値をコピー",
-    "按 {key} 键切换色值格式": "{key} キーで色値の形式を切り替え"
+    "按 {key} 键切换色值格式": "{key} キーで色値の形式を切り替え",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap の実行には「Microsoft Edge WebView2 ランタイム」が必要です。",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "これは Microsoft 公式のシステムコンポーネントです（Windows 11 には同梱）。インストール後はそのまま利用でき、インストーラーは約 2 MB です。",
+    "点击「确定」将打开微软官方下载页：": "「OK」を押すと Microsoft 公式のダウンロードページを開きます：",
+    "LaputaSnap 缺少运行组件": "LaputaSnap に必要なコンポーネントがありません",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap でエラーが発生しました。詳細を次のログに記録しました：",
+    "LaputaSnap 出错了": "LaputaSnap エラー",
+    "主窗口异常": "メインウィンドウのエラー",
+    "界面线程异常": "UI スレッドのエラー",
+    "后台线程异常": "バックグラウンドスレッドのエラー"
   },
   "ko-KR": {
     "区域截图 (F1)": "범위 스크린샷 (F1)",
@@ -153,7 +171,16 @@
     "复制": "복사",
     "切换格式": "형식 전환",
     "按 {key} 键复制色值": "{key} 키로 색상 값 복사",
-    "按 {key} 键切换色值格式": "{key} 키로 색상 값 형식 전환"
+    "按 {key} 键切换色值格式": "{key} 키로 색상 값 형식 전환",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap을 실행하려면 'Microsoft Edge WebView2 런타임'이 필요합니다.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Microsoft 공식 시스템 구성 요소이며 Windows 11에는 기본 포함되어 있습니다. 설치 후 바로 사용할 수 있고 설치 파일은 약 2 MB입니다.",
+    "点击「确定」将打开微软官方下载页：": "'확인'을 누르면 Microsoft 공식 다운로드 페이지가 열립니다:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap에 필요한 구성 요소가 없습니다",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap에서 오류가 발생했습니다. 자세한 내용은 다음 로그에 기록했습니다:",
+    "LaputaSnap 出错了": "LaputaSnap 오류",
+    "主窗口异常": "메인 창 오류",
+    "界面线程异常": "UI 스레드 오류",
+    "后台线程异常": "백그라운드 스레드 오류"
   },
   "de-DE": {
     "区域截图 (F1)": "Bereichs-Screenshot (F1)",
@@ -205,7 +232,16 @@
     "复制": "Kopieren",
     "切换格式": "Format wechseln",
     "按 {key} 键复制色值": "{key} drücken, um den Farbwert zu kopieren",
-    "按 {key} 键切换色值格式": "{key} drücken, um das Farbformat zu wechseln"
+    "按 {key} 键切换色值格式": "{key} drücken, um das Farbformat zu wechseln",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap benötigt die Microsoft Edge WebView2-Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Sie ist eine offizielle Microsoft-Systemkomponente (in Windows 11 enthalten). Nach der Installation läuft die App normal; das Installationspaket ist ca. 2 MB groß.",
+    "点击「确定」将打开微软官方下载页：": "Mit „OK“ wird die offizielle Microsoft-Downloadseite geöffnet:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap fehlt eine benötigte Komponente",
+    "LaputaSnap 遇到错误，已记录到日志：": "In LaputaSnap ist ein Fehler aufgetreten. Details wurden protokolliert in:",
+    "LaputaSnap 出错了": "LaputaSnap-Fehler",
+    "主窗口异常": "Fehler im Hauptfenster",
+    "界面线程异常": "Fehler im UI-Thread",
+    "后台线程异常": "Fehler im Hintergrundthread"
   },
   "fr-FR": {
     "区域截图 (F1)": "Capture de zone (F1)",
@@ -257,7 +293,16 @@
     "复制": "Copier",
     "切换格式": "Changer de format",
     "按 {key} 键复制色值": "Appuyez sur {key} pour copier la couleur",
-    "按 {key} 键切换色值格式": "Appuyez sur {key} pour changer le format de couleur"
+    "按 {key} 键切换色值格式": "Appuyez sur {key} pour changer le format de couleur",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap nécessite le Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Il s'agit d'un composant système officiel de Microsoft (inclus dans Windows 11). Une fois installé, l'application fonctionne normalement ; le paquet fait environ 2 Mo.",
+    "点击「确定」将打开微软官方下载页：": "Cliquez sur « OK » pour ouvrir la page de téléchargement officielle de Microsoft :",
+    "LaputaSnap 缺少运行组件": "Composant requis manquant pour LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap a rencontré une erreur. Les détails ont été enregistrés dans :",
+    "LaputaSnap 出错了": "Erreur LaputaSnap",
+    "主窗口异常": "Erreur de la fenêtre principale",
+    "界面线程异常": "Erreur du thread d'interface",
+    "后台线程异常": "Erreur du thread d'arrière-plan"
   },
   "es-ES": {
     "区域截图 (F1)": "Captura de zona (F1)",
@@ -309,7 +354,16 @@
     "复制": "Copiar",
     "切换格式": "Cambiar formato",
     "按 {key} 键复制色值": "Pulsa {key} para copiar el color",
-    "按 {key} 键切换色值格式": "Pulsa {key} para cambiar el formato de color"
+    "按 {key} 键切换色值格式": "Pulsa {key} para cambiar el formato de color",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap necesita Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Es un componente oficial del sistema de Microsoft (incluido en Windows 11). Una vez instalado, la aplicación funciona con normalidad; el paquete ocupa unos 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Pulsa «Aceptar» para abrir la página oficial de descarga de Microsoft:",
+    "LaputaSnap 缺少运行组件": "Falta un componente necesario para LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap ha encontrado un error. Los detalles se han guardado en:",
+    "LaputaSnap 出错了": "Error de LaputaSnap",
+    "主窗口异常": "Error de la ventana principal",
+    "界面线程异常": "Error del hilo de interfaz",
+    "后台线程异常": "Error del hilo en segundo plano"
   },
   "it-IT": {
     "区域截图 (F1)": "Cattura di area (F1)",
@@ -361,7 +415,16 @@
     "复制": "Copia",
     "切换格式": "Cambia formato",
     "按 {key} 键复制色值": "Premi {key} per copiare il colore",
-    "按 {key} 键切换色值格式": "Premi {key} per cambiare il formato del colore"
+    "按 {key} 键切换色值格式": "Premi {key} per cambiare il formato del colore",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap richiede Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "È un componente ufficiale di sistema Microsoft (incluso in Windows 11). Dopo l'installazione l'app funziona normalmente; il pacchetto pesa circa 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Fai clic su «OK» per aprire la pagina di download ufficiale di Microsoft:",
+    "LaputaSnap 缺少运行组件": "Componente necessario mancante per LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap ha rilevato un errore. I dettagli sono stati salvati in:",
+    "LaputaSnap 出错了": "Errore di LaputaSnap",
+    "主窗口异常": "Errore della finestra principale",
+    "界面线程异常": "Errore del thread dell'interfaccia",
+    "后台线程异常": "Errore del thread in background"
   },
   "pt-PT": {
     "区域截图 (F1)": "Captura de área (F1)",
@@ -413,7 +476,16 @@
     "复制": "Copiar",
     "切换格式": "Mudar formato",
     "按 {key} 键复制色值": "Prima {key} para copiar a cor",
-    "按 {key} 键切换色值格式": "Prima {key} para mudar o formato da cor"
+    "按 {key} 键切换色值格式": "Prima {key} para mudar o formato da cor",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "O LaputaSnap precisa do Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "É um componente oficial do sistema da Microsoft (incluído no Windows 11). Depois de instalado, a aplicação funciona normalmente; o pacote tem cerca de 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Clique em «OK» para abrir a página oficial de transferência da Microsoft:",
+    "LaputaSnap 缺少运行组件": "Falta um componente necessário ao LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "O LaputaSnap encontrou um erro. Os detalhes foram registados em:",
+    "LaputaSnap 出错了": "Erro do LaputaSnap",
+    "主窗口异常": "Erro da janela principal",
+    "界面线程异常": "Erro do thread de interface",
+    "后台线程异常": "Erro do thread em segundo plano"
   },
   "nl-NL": {
     "区域截图 (F1)": "Bereiksscreenshot (F1)",
@@ -465,7 +537,16 @@
     "复制": "Kopiëren",
     "切换格式": "Notatie wisselen",
     "按 {key} 键复制色值": "Druk op {key} om de kleurwaarde te kopiëren",
-    "按 {key} 键切换色值格式": "Druk op {key} om de kleurnotatie te wisselen"
+    "按 {key} 键切换色值格式": "Druk op {key} om de kleurnotatie te wisselen",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap vereist de Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Dit is een officieel systeemonderdeel van Microsoft (meegeleverd in Windows 11). Na installatie werkt de app normaal; het installatiepakket is ongeveer 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Klik op 'OK' om de officiële downloadpagina van Microsoft te openen:",
+    "LaputaSnap 缺少运行组件": "Vereist onderdeel ontbreekt voor LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap is een fout tegengekomen. Details zijn vastgelegd in:",
+    "LaputaSnap 出错了": "LaputaSnap-fout",
+    "主窗口异常": "Fout in hoofdvenster",
+    "界面线程异常": "Fout in UI-thread",
+    "后台线程异常": "Fout in achtergrondthread"
   },
   "pl-PL": {
     "区域截图 (F1)": "Zrzut obszaru (F1)",
@@ -517,7 +598,16 @@
     "复制": "Kopiuj",
     "切换格式": "Zmień format",
     "按 {key} 键复制色值": "Naciśnij {key}, aby skopiować wartość koloru",
-    "按 {key} 键切换色值格式": "Naciśnij {key}, aby zmienić format koloru"
+    "按 {key} 键切换色值格式": "Naciśnij {key}, aby zmienić format koloru",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap wymaga środowiska Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "To oficjalny komponent systemowy firmy Microsoft (dołączony do Windows 11). Po instalacji aplikacja działa normalnie; pakiet ma około 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Kliknij „OK”, aby otworzyć oficjalną stronę pobierania firmy Microsoft:",
+    "LaputaSnap 缺少运行组件": "Brak wymaganego komponentu dla LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "W LaputaSnap wystąpił błąd. Szczegóły zapisano w:",
+    "LaputaSnap 出错了": "Błąd LaputaSnap",
+    "主窗口异常": "Błąd okna głównego",
+    "界面线程异常": "Błąd wątku interfejsu",
+    "后台线程异常": "Błąd wątku w tle"
   },
   "ru-RU": {
     "区域截图 (F1)": "Снимок области (F1)",
@@ -569,7 +659,16 @@
     "复制": "Копировать",
     "切换格式": "Сменить формат",
     "按 {key} 键复制色值": "Нажмите {key}, чтобы скопировать цвет",
-    "按 {key} 键切换色值格式": "Нажмите {key}, чтобы сменить формат цвета"
+    "按 {key} 键切换色值格式": "Нажмите {key}, чтобы сменить формат цвета",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "Для работы LaputaSnap требуется Microsoft Edge WebView2 Runtime.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Это официальный системный компонент Microsoft (входит в Windows 11). После установки приложение работает как обычно; пакет занимает около 2 МБ.",
+    "点击「确定」将打开微软官方下载页：": "Нажмите «ОК», чтобы открыть официальную страницу загрузки Microsoft:",
+    "LaputaSnap 缺少运行组件": "Отсутствует необходимый компонент LaputaSnap",
+    "LaputaSnap 遇到错误，已记录到日志：": "В LaputaSnap произошла ошибка. Подробности записаны в файл:",
+    "LaputaSnap 出错了": "Ошибка LaputaSnap",
+    "主窗口异常": "Ошибка главного окна",
+    "界面线程异常": "Ошибка потока интерфейса",
+    "后台线程异常": "Ошибка фонового потока"
   },
   "tr-TR": {
     "区域截图 (F1)": "Alan ekran görüntüsü (F1)",
@@ -621,7 +720,16 @@
     "复制": "Kopyala",
     "切换格式": "Biçimi değiştir",
     "按 {key} 键复制色值": "Renk değerini kopyalamak için {key} tuşuna basın",
-    "按 {key} 键切换色值格式": "Renk biçimini değiştirmek için {key} tuşuna basın"
+    "按 {key} 键切换色值格式": "Renk biçimini değiştirmek için {key} tuşuna basın",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap için Microsoft Edge WebView2 Runtime gerekir.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Bu, Microsoft'un resmî sistem bileşenidir (Windows 11 ile birlikte gelir). Kurulduktan sonra uygulama normal çalışır; kurulum paketi yaklaşık 2 MB'tır.",
+    "点击「确定」将打开微软官方下载页：": "Microsoft'un resmî indirme sayfasını açmak için «Tamam»a tıklayın:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap için gerekli bileşen eksik",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap bir hatayla karşılaştı. Ayrıntılar şu dosyaya yazıldı:",
+    "LaputaSnap 出错了": "LaputaSnap hatası",
+    "主窗口异常": "Ana pencere hatası",
+    "界面线程异常": "Arayüz iş parçacığı hatası",
+    "后台线程异常": "Arka plan iş parçacığı hatası"
   },
   "vi-VN": {
     "区域截图 (F1)": "Chụp vùng (F1)",
@@ -673,7 +781,16 @@
     "复制": "Sao chép",
     "切换格式": "Đổi định dạng",
     "按 {key} 键复制色值": "Nhấn {key} để sao chép giá trị màu",
-    "按 {key} 键切换色值格式": "Nhấn {key} để đổi định dạng màu"
+    "按 {key} 键切换色值格式": "Nhấn {key} để đổi định dạng màu",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap cần Microsoft Edge WebView2 Runtime để chạy.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Đây là thành phần hệ thống chính thức của Microsoft (có sẵn trong Windows 11). Sau khi cài đặt, ứng dụng hoạt động bình thường; gói cài khoảng 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Nhấn “OK” để mở trang tải chính thức của Microsoft:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap thiếu thành phần bắt buộc",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap gặp lỗi. Chi tiết đã được ghi vào tệp:",
+    "LaputaSnap 出错了": "Lỗi LaputaSnap",
+    "主窗口异常": "Lỗi cửa sổ chính",
+    "界面线程异常": "Lỗi luồng giao diện",
+    "后台线程异常": "Lỗi luồng nền"
   },
   "id-ID": {
     "区域截图 (F1)": "Tangkapan area (F1)",
@@ -725,7 +842,16 @@
     "复制": "Salin",
     "切换格式": "Ganti format",
     "按 {key} 键复制色值": "Tekan {key} untuk menyalin nilai warna",
-    "按 {key} 键切换色值格式": "Tekan {key} untuk mengganti format warna"
+    "按 {key} 键切换色值格式": "Tekan {key} untuk mengganti format warna",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap memerlukan Microsoft Edge WebView2 Runtime untuk berjalan.",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "Ini komponen sistem resmi Microsoft (sudah termasuk di Windows 11). Setelah dipasang, aplikasi berjalan normal; paket instalasinya sekitar 2 MB.",
+    "点击「确定」将打开微软官方下载页：": "Klik “OK” untuk membuka halaman unduhan resmi Microsoft:",
+    "LaputaSnap 缺少运行组件": "LaputaSnap kekurangan komponen yang diperlukan",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap mengalami kesalahan. Detailnya telah dicatat ke:",
+    "LaputaSnap 出错了": "Kesalahan LaputaSnap",
+    "主窗口异常": "Kesalahan jendela utama",
+    "界面线程异常": "Kesalahan thread antarmuka",
+    "后台线程异常": "Kesalahan thread latar belakang"
   },
   "zh-TW": {
     "区域截图 (F1)": "區域截圖 (F1)",
@@ -777,6 +903,15 @@
     "复制": "複製",
     "切换格式": "切換格式",
     "按 {key} 键复制色值": "按 {key} 鍵複製色值",
-    "按 {key} 键切换色值格式": "按 {key} 鍵切換色值格式"
+    "按 {key} 键切换色值格式": "按 {key} 鍵切換色值格式",
+    "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。": "LaputaSnap 需要「Microsoft Edge WebView2 執行階段」才能執行。",
+    "这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。": "這是微軟官方的系統元件，Windows 11 已內建；安裝完成後即可正常使用，安裝包約 2 MB。",
+    "点击「确定」将打开微软官方下载页：": "點擊「確定」將開啟微軟官方下載頁：",
+    "LaputaSnap 缺少运行组件": "LaputaSnap 缺少執行元件",
+    "LaputaSnap 遇到错误，已记录到日志：": "LaputaSnap 發生錯誤，已記錄到日誌：",
+    "LaputaSnap 出错了": "LaputaSnap 發生錯誤",
+    "主窗口异常": "主視窗異常",
+    "界面线程异常": "介面執行緒異常",
+    "后台线程异常": "背景執行緒異常"
   }
 }

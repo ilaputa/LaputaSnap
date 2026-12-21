@@ -14,7 +14,7 @@ global hotkey, drag a region (or let it detect windows and web-page blocks),
 then annotate, pixelate, pin to screen, save or copy — everything stays on your
 machine, nothing is uploaded.
 
-Current version: **v3.0.0**, rewritten in **C# (WinForms) on .NET Framework
+Current version: **v3.0.1**, rewritten in **C# (WinForms) on .NET Framework
 4.8 with an embedded WebView2 user interface**. The previous Python + pywebview
 implementation lives in `v2.x` tags and releases.
 
@@ -63,8 +63,8 @@ Annotation keys: `V` Select, `A` Arrow, `C` Curved arrow, `B` Bubble, `T` Text,
 Prebuilt binaries are published on **GitHub Releases** (only source lives in
 Git):
 
-- `LaputaSnap-Setup-x64-v3.0.0.exe` — installer, **~1.1 MB**
-- `LaputaSnap-Portable-x64-v3.0.0.zip` — portable build, **~1.0 MB**, settings
+- `LaputaSnap-Setup-x64-v3.0.1.exe` — installer, **~1.1 MB**
+- `LaputaSnap-Portable-x64-v3.0.1.zip` — portable build, **~1.0 MB**, settings
   written to `data/` next to the executable
 
 Why so small: the application is a single ~180 KB native executable plus the
@@ -170,7 +170,8 @@ LaputaSnap/
 | Document | Contents |
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | Install, capture, annotate, pin, settings, hotkeys, FAQ |
-| [Release notes v3.0.0](RELEASE_NOTES_v3.0.0.md) | What changed in the rewrite (English + 中文) |
+| [Release notes v3.0.1](RELEASE_NOTES_v3.0.1.md) | What changed in this patch (English + 中文) |
+| [Release notes v3.0.0](RELEASE_NOTES_v3.0.0.md) | The native rewrite (English + 中文) |
 | [Product page & guide](https://tools.laputa.icu/snap/) | Official bilingual page with full guide and FAQ |
 | [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Third-party notices](THIRD_PARTY_NOTICES.md) | Collaboration |
 

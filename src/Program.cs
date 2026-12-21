@@ -8,7 +8,7 @@ namespace LaputaSnap
 {
     internal static class Program
     {
-        public const string Version = "3.0.0";
+        public const string Version = "3.0.1";
         private static Mutex _mutex;
 
         [STAThread]
@@ -71,17 +71,15 @@ namespace LaputaSnap
             }
 
             Log.Write("未检测到 WebView2 运行时，提示用户安装");
-            const string text =
-                "LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。\r\n\r\n" +
-                "这是微软官方的系统组件（Windows 11 已内置，Windows 10 部分地区/精简系统可能缺失），" +
-                "安装后即可正常使用，安装包约 2 MB。\r\n\r\n" +
-                "点击「确定」将打开微软官方下载页：\r\n" +
-                "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
-            Native.MsgBox(text, "LaputaSnap 缺少运行组件", true);
+            const string link = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
+            string text =
+                I18n.T("LaputaSnap 需要「Microsoft Edge WebView2 运行时」才能运行。") + "\r\n\r\n" +
+                I18n.T("这是微软官方的系统组件，Windows 11 已内置；安装完成后即可正常使用，安装包约 2 MB。") + "\r\n\r\n" +
+                I18n.T("点击「确定」将打开微软官方下载页：") + "\r\n" + link;
+            Native.MsgBox(text, I18n.T("LaputaSnap 缺少运行组件"), true);
             try
             {
-                Process.Start(new ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703")
-                { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
             }
             catch { }
             return false;
@@ -113,9 +111,9 @@ namespace LaputaSnap
             }
             catch { }
             Native.MsgBox(
-                "LaputaSnap 遇到错误，已记录到：\r\n" + AppPaths.DataRoot + "\\crash.log\r\n\r\n" +
-                where + "\r\n" + (e == null ? "" : e.GetType().Name + ": " + e.Message),
-                "LaputaSnap 出错了", true);
+                I18n.T("LaputaSnap 遇到错误，已记录到日志：") + "\r\n" + AppPaths.DataRoot + "\\crash.log\r\n\r\n" +
+                I18n.T(where) + "\r\n" + (e == null ? "" : e.GetType().Name + ": " + e.Message),
+                I18n.T("LaputaSnap 出错了"), true);
         }
     }
 }

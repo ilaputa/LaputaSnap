@@ -1,4 +1,4 @@
-# LaputaSnap User Guide (v3.0.0)
+# LaputaSnap User Guide (v3.0.1)
 
 > [中文版](06-使用教程.md) · [Back to README](../README.md) · [Product page](https://tools.laputa.icu/snap/)
 
@@ -17,8 +17,8 @@ Pick either build:
 
 | Build | How to use | Data location |
 |---|---|---|
-| Installer `LaputaSnap-Setup-x64-v3.0.0.exe` | Run it and confirm the folder — the default is `D:\Program Files\LaputaSnap`, falling back to a per-user folder when `D:` is not writable | User directories such as `%APPDATA%\LaputaSnap` |
-| Portable `LaputaSnap-Portable-x64-v3.0.0.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
+| Installer `LaputaSnap-Setup-x64-v3.0.1.exe` | Run it and confirm the folder — the default is `D:\Program Files\LaputaSnap`, falling back to a per-user folder when `D:` is not writable | User directories such as `%APPDATA%\LaputaSnap` |
+| Portable `LaputaSnap-Portable-x64-v3.0.1.zip` | Unzip anywhere and run `LaputaSnap.exe` | `data\` next to the executable |
 
 The installer UI is English: it offers **Create a desktop shortcut**, **Create a
 Start menu shortcut** and **Launch LaputaSnap after installation** (all on by

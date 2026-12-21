@@ -862,7 +862,7 @@
       </button>
 
       <!-- 1. 形状工具组：具体形状在二级菜单选择 -->
-      <button onclick="selectTool('rect')" data-tool="rect" data-tip="形状（矩形 / 圆形 / 直线连画）" class="tool-btn">
+      <button onclick="selectShapeTool()" data-tool="rect" data-tip="形状（矩形 / 圆形 / 直线连画）" class="tool-btn">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="11" height="10" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/></svg>
       </button>
 
@@ -982,7 +982,7 @@
       <!-- 固定状态栏 -->
       <div class="settings-statusbar" style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--settings-line);background:var(--settings-card);font-size:11px;color:var(--settings-muted);">
         <span id="settingsSaveStatus">● 设置已保存</span>
-        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v3.0.0</span><span style="opacity:.45;">·</span><span style="opacity:.85;letter-spacing:.01em;">by Nathan Wang</span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v3.0.1</span><span style="opacity:.45;">·</span><span style="opacity:.85;letter-spacing:.01em;">by Nathan Wang</span></span>
       </div>
 
       <!-- 二次确认弹窗 -->
@@ -1005,6 +1005,7 @@
     // =========================================================================
     const state = {
       tool: 'arrowTool', // 主工具：select | rect | circle | arrowTool | pen | step | text | callout | mosaic
+      shapeTool: 'rect', // 形状工具上次选的具体形状：rect | circle | polyline（主工具栏「形状」按钮沿用它）
       arrowVariant: 'straight', // 箭头子样式（默认直线）：curved | straight | radialSolid | radialHollow
       color: '#EF4444',
       strokeWidth: 3.5,
@@ -2838,6 +2839,8 @@
 
     function selectTool(toolName) {
       state.tool = toolName;
+      // 形状类工具记住上次选的形状，下次点主工具栏「形状」按钮时不再回到矩形
+      if (['rect', 'circle', 'polyline'].includes(toolName)) state.shapeTool = toolName;
       document.querySelectorAll('#mainToolbar .tool-btn[data-tool]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.tool === toolName || (btn.dataset.tool === 'rect' && ['circle', 'polyline'].includes(toolName)));
       });
@@ -2881,6 +2884,11 @@
       stepGroup.classList.toggle('flex', toolName === 'step');
       [['bubbleOptionGroup','callout'],['stepStyleOptionGroup','step'],['mosaicOptionGroup','mosaic'],['polylineOptionGroup','polyline'],['eraserOptionGroup','eraser']].forEach(([id,t]) => { const el=document.getElementById(id); el.classList.toggle('hidden',toolName!==t); el.classList.toggle('flex',toolName===t); });
       const textStyleGroup=document.getElementById('textStyleOptionGroup'); textStyleGroup.classList.toggle('hidden',!['text','callout'].includes(toolName)); textStyleGroup.classList.toggle('flex',['text','callout'].includes(toolName));
+    }
+
+    // 主工具栏「形状」按钮与 R 键：沿用上次选的具体形状（矩形 / 圆形 / 直线连画）
+    function selectShapeTool() {
+      selectTool(state.shapeTool || 'rect');
     }
 
     // 切换箭头样式：直线与弧形合并成一个下拉，另外单独保留「切换朝向」按钮
@@ -3129,7 +3137,7 @@
         selectTool('arrowTool');
         setArrowVariant('curved');
       } else if (e.key.toLowerCase() === 'r') {
-        selectTool('rect');
+        selectShapeTool();
       } else if (e.key.toLowerCase() === 'o') {
         selectTool('circle');
       } else if (e.key.toLowerCase() === 'n') {
@@ -3165,7 +3173,7 @@
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'laputasnap.settings.v1';
       // 版本号：默认与原生端 Program.Version 保持一致，运行时再由 get_version 校正（见 syncVersion）
-      let APP_VERSION = 'v3.0.0';
+      let APP_VERSION = 'v3.0.1';
 
       // ---------- 8.1 默认配置（八分类，逐项对齐开发提示词） ----------
       function defaultSettings() {

@@ -13,7 +13,7 @@
 （或让它自动识别窗口与网页区块），然后标注、打码、贴图、保存或复制 —— 全部在
 本机完成，不上传任何内容。
 
-当前版本 **v3.0.0**，已从 Python + pywebview 重写为 **C#（WinForms）+
+当前版本 **v3.0.1**，已从 Python + pywebview 重写为 **C#（WinForms）+
 .NET Framework 4.8，界面仍由内嵌 WebView2 渲染**。旧的 Python 实现保留在
 `v2.x` 的 tag 与 Release 中。
 
@@ -61,8 +61,8 @@ Tiếng Việt、Bahasa Indonesia。
 
 可执行文件发布在 **GitHub Releases**（仓库里只有源码）：
 
-- `LaputaSnap-Setup-x64-v3.0.0.exe` —— 安装版，**约 1.1 MB**
-- `LaputaSnap-Portable-x64-v3.0.0.zip` —— 便携版，**约 1.0 MB**，配置写在
+- `LaputaSnap-Setup-x64-v3.0.1.exe` —— 安装版，**约 1.1 MB**
+- `LaputaSnap-Portable-x64-v3.0.1.zip` —— 便携版，**约 1.0 MB**，配置写在
   程序旁的 `data/` 目录
 
 为什么这么小：程序本体只是一个约 180 KB 的原生 exe 加前端资源，既没有打包运行时，
@@ -158,7 +158,8 @@ LaputaSnap/
 | 文档 | 内容 |
 |---|---|
 | [User Guide](docs/06-User-Guide.md) / [使用教程](docs/06-使用教程.md) | 安装、截图、标注、贴图、设置、快捷键、常见问题 |
-| [v3.0.0 更新说明](RELEASE_NOTES_v3.0.0.md) | 这一版改了什么（中英双语） |
+| [v3.0.1 更新说明](RELEASE_NOTES_v3.0.1.md) | 这一版修了什么（中英双语） |
+| [v3.0.0 更新说明](RELEASE_NOTES_v3.0.0.md) | 原生重写这一版改了什么（中英双语） |
 | [产品页与指南](https://tools.laputa.icu/snap/) | 官方中文页面，含完整教程与 FAQ |
 | [贡献指南](CONTRIBUTING.md)、[安全策略](SECURITY.md)、[第三方声明](THIRD_PARTY_NOTICES.md) | 协作相关 |
 
