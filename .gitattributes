@@ -1,0 +1,15 @@
+# Language stats: keep vendored front-end libraries out of the "JavaScript" bar
+frontend/assets/vendor/* linguist-vendored
+frontend/assets/fonts/*  linguist-vendored
+
+# Explicit hints
+*.cs        linguist-language=C#
+*.csproj    linguist-detectable=false
+build/icons/* linguist-documentation
+
+# Keep release assets out of diffs
+dist/*      -diff -merge
+*.exe       binary
+*.zip       binary
+*.ico       binary
+*.woff2     binary
