@@ -1,82 +1,13 @@
-# LaputaSnap v3.0.0 — 原生重写 / Native Rewrite
+# LaputaSnap v3.0.0 — Native Rewrite / 原生重写
 
-> 本次发布是 **技术栈重写**，功能与界面保持连续：v2 的界面、标注、贴图、设置全部保留，
-> 换掉的是底层实现——不再需要 Python，安装包从 ~28 MB 降到 ~1.1 MB。
->
 > This release is a **rewrite of the underlying stack**, not of the product: the UI,
 > annotation, pin and settings behaviour of v2 are preserved. What changed is what runs
 > underneath — Python is gone and the installer dropped from ~28 MB to ~1.1 MB.
+>
+> 本次发布是 **技术栈重写**，功能与界面保持连续：v2 的界面、标注、贴图、设置全部保留，
+> 换掉的是底层实现——不再需要 Python，安装包从 ~28 MB 降到 ~1.1 MB。
 
 ---
-
-## 中文
-
-### 一句话
-
-LaputaSnap 从 **Python + pywebview** 重写为 **C#（WinForms）+ .NET Framework 4.8 + WebView2**。
-界面仍是同一套 HTML/CSS/JS，原生层全部换成 C#，用系统自带的 `csc.exe` 编译，无需 Visual Studio 或 .NET SDK。
-
-### 改了什么
-
-**技术栈**
-
-| | v2.3.2 | v3.0.0 |
-|---|---|---|
-| 原生层 | Python 3 + pywebview | C# 5 / WinForms |
-| 运行时框架 | 打包的 CPython + 依赖 | .NET Framework 4.8（Windows 内置） |
-| 界面 | WebView2（Edge） | WebView2（Edge，同一套前端） |
-| 构建 | PyInstaller | `csc.exe`（`build\build.ps1` + `package.ps1`） |
-| 安装包 | ~28 MB | **~1.1 MB** |
-| 便携包 | ~20 MB | **~1.0 MB** |
-| 程序本体 | 打包 exe + 大量依赖 | 单个 **185 KB** exe + 前端资源 |
-
-**体积**：不再打包 Python 解释器、Pillow、pywin32 等依赖，只带程序本体和前端资源。
-代价是依赖系统的 .NET Framework 4.8 与 WebView2 运行时——两者在 Windows 11 与已更新的
-Windows 10 上都是内置的。
-
-**兼容性修复**：v2 在别人的电脑上偶尔启动失败，根因就是打包运行时与目标机的
-WebView2 版本不匹配。v3 直接使用系统 WebView2，不需要自带运行时，这类问题从根上消失。
-
-**功能层面的新增与修正**
-
-- **离线 OCR 可用**：改用 Windows 内置的 `Windows.Media.Ocr`，不需要联网、不需要下载
-  模型，识别结果在截图旁以可选中面板呈现（v2 时代 OCR 一直是「未配置」状态）。
-- **启动后台自动查更新**：设置 → 更新会在启动后静默查询 GitHub Releases，有新版时
-  给出下载入口；查询结果缓存（成功 6 小时 / 失败 2 分钟），并在 GitHub API 被限流时
-  自动回退到 `releases/latest` 跳转解析，不再因为 403 而永远查不到更新。
-- **版本号统一**：设置页页脚与「更新」页显示的版本号由原生层注入，与程序版本一致
-  （v2 里前端硬编码的版本号曾长期停留在旧值）。
-- **安装版默认目录**：`D:\Program Files\LaputaSnap`，安装界面默认英文。
-- **贴图窗口按截图比例缩放**：拖拽缩放时严格保持原始宽高比，不再自由变形。
-- **文字颜色实时预览**：标注文字取色时即时生效，所见即所得。
-- **界面清理**：移除了开发期留在页面里的视觉原型层（演示控制条、模拟桌面场景、预置
-  示例标注、假 OCR 数据）。发布版截图上不会再出现这些演示内容。
-
-**保持不变的**
-
-- 16 种界面语言（简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、
-  Español、Italiano、Português、Nederlands、Polski、Русский、Türkçe、Tiếng Việt、
-  Bahasa Indonesia），语言名称用各自语言书写。
-- 全部标注工具、贴图、导出、设置分区、全局快捷键默认值（`F1` 区域截图等）。
-- 配置文件与截图输出位置策略：安装版写用户目录，便携版写程序旁 `data\`。
-
-### 下载
-
-| 文件 | 说明 |
-|---|---|
-| `LaputaSnap-Setup-x64-v3.0.0.exe` | 安装版，默认装到 `D:\Program Files\LaputaSnap` |
-| `LaputaSnap-Portable-x64-v3.0.0.zip` | 便携版，解压即用 |
-
-运行要求：Windows 10 1809+ / Windows 11，64 位；.NET Framework 4.8；WebView2 运行时
-（后两者在新系统上已内置）。
-
-### 升级说明
-
-v2 与 v3 的配置格式兼容，直接覆盖安装即可，主题、语言、快捷键、输出模板都会保留。
-v2.3.2 及更早版本的安装包与源码仍保留在历史 Release 与 tag 中，可随时回退。
-
----
-
 ## English
 
 ### In one line
@@ -155,7 +86,75 @@ sources remain available in the historical releases and tags for rollback.
 
 ---
 
-## 构建 / Build from source
+## 中文
+
+### 一句话
+
+LaputaSnap 从 **Python + pywebview** 重写为 **C#（WinForms）+ .NET Framework 4.8 + WebView2**。
+界面仍是同一套 HTML/CSS/JS，原生层全部换成 C#，用系统自带的 `csc.exe` 编译，无需 Visual Studio 或 .NET SDK。
+
+### 改了什么
+
+**技术栈**
+
+| | v2.3.2 | v3.0.0 |
+|---|---|---|
+| 原生层 | Python 3 + pywebview | C# 5 / WinForms |
+| 运行时框架 | 打包的 CPython + 依赖 | .NET Framework 4.8（Windows 内置） |
+| 界面 | WebView2（Edge） | WebView2（Edge，同一套前端） |
+| 构建 | PyInstaller | `csc.exe`（`build\build.ps1` + `package.ps1`） |
+| 安装包 | ~28 MB | **~1.1 MB** |
+| 便携包 | ~20 MB | **~1.0 MB** |
+| 程序本体 | 打包 exe + 大量依赖 | 单个 **185 KB** exe + 前端资源 |
+
+**体积**：不再打包 Python 解释器、Pillow、pywin32 等依赖，只带程序本体和前端资源。
+代价是依赖系统的 .NET Framework 4.8 与 WebView2 运行时——两者在 Windows 11 与已更新的
+Windows 10 上都是内置的。
+
+**兼容性修复**：v2 在别人的电脑上偶尔启动失败，根因就是打包运行时与目标机的
+WebView2 版本不匹配。v3 直接使用系统 WebView2，不需要自带运行时，这类问题从根上消失。
+
+**功能层面的新增与修正**
+
+- **离线 OCR 可用**：改用 Windows 内置的 `Windows.Media.Ocr`，不需要联网、不需要下载
+  模型，识别结果在截图旁以可选中面板呈现（v2 时代 OCR 一直是「未配置」状态）。
+- **启动后台自动查更新**：设置 → 更新会在启动后静默查询 GitHub Releases，有新版时
+  给出下载入口；查询结果缓存（成功 6 小时 / 失败 2 分钟），并在 GitHub API 被限流时
+  自动回退到 `releases/latest` 跳转解析，不再因为 403 而永远查不到更新。
+- **版本号统一**：设置页页脚与「更新」页显示的版本号由原生层注入，与程序版本一致
+  （v2 里前端硬编码的版本号曾长期停留在旧值）。
+- **安装版默认目录**：`D:\Program Files\LaputaSnap`，安装界面默认英文。
+- **贴图窗口按截图比例缩放**：拖拽缩放时严格保持原始宽高比，不再自由变形。
+- **文字颜色实时预览**：标注文字取色时即时生效，所见即所得。
+- **界面清理**：移除了开发期留在页面里的视觉原型层（演示控制条、模拟桌面场景、预置
+  示例标注、假 OCR 数据）。发布版截图上不会再出现这些演示内容。
+
+**保持不变的**
+
+- 16 种界面语言（简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、
+  Español、Italiano、Português、Nederlands、Polski、Русский、Türkçe、Tiếng Việt、
+  Bahasa Indonesia），语言名称用各自语言书写。
+- 全部标注工具、贴图、导出、设置分区、全局快捷键默认值（`F1` 区域截图等）。
+- 配置文件与截图输出位置策略：安装版写用户目录，便携版写程序旁 `data\`。
+
+### 下载
+
+| 文件 | 说明 |
+|---|---|
+| `LaputaSnap-Setup-x64-v3.0.0.exe` | 安装版，默认装到 `D:\Program Files\LaputaSnap` |
+| `LaputaSnap-Portable-x64-v3.0.0.zip` | 便携版，解压即用 |
+
+运行要求：Windows 10 1809+ / Windows 11，64 位；.NET Framework 4.8；WebView2 运行时
+（后两者在新系统上已内置）。
+
+### 升级说明
+
+v2 与 v3 的配置格式兼容，直接覆盖安装即可，主题、语言、快捷键、输出模板都会保留。
+v2.3.2 及更早版本的安装包与源码仍保留在历史 Release 与 tag 中，可随时回退。
+
+---
+
+## Build from source / 构建
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
