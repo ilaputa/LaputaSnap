@@ -24,6 +24,7 @@ namespace LaputaSnap
         private struct BLENDFUNCTION { public byte BlendOp; public byte BlendFlags; public byte SourceConstantAlpha; public byte AlphaFormat; }
 
         [DllImport("user32.dll")] private static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pptSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
         [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr hDC);
@@ -43,8 +44,24 @@ namespace LaputaSnap
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
-            TopMost = true;
+            // 注意：本层自己绝不置顶，它的层级完全跟着贴图窗走（见 PlaceBelow）。
+            // 之前这里写死 TopMost = true，贴图取消置顶或被别的窗口盖住后，阴影仍留在最上层，
+            // 屏幕上就只剩一圈"空窗阴影"，看起来像贴图变成了一团影。
+            TopMost = false;
             ShowIcon = false;
+        }
+
+        /// <summary>把阴影层插到贴图窗的正下方（同一个层级带），贴图在上、影子在下。</summary>
+        public void PlaceBelow(Form target)
+        {
+            if (target == null || target.IsDisposed || !IsHandleCreated) return;
+            const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010, SWP_NOOWNERZORDER = 0x0200;
+            try
+            {
+                SetWindowPos(Handle, target.Handle, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            }
+            catch { }
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -74,6 +91,7 @@ namespace LaputaSnap
                                    target.Width + Margin * 2, target.Height + Margin * 2);
             if (!Visible) Show();
             Render();
+            PlaceBelow(target);   // 每次都重新压到贴图下面：贴图切换置顶/前后层时阴影不会浮上来
         }
 
         /// <summary>把柔和光晕画进 32bpp 位图，再整块推给系统（分层窗口 = 像素级透明）。</summary>
@@ -83,7 +101,9 @@ namespace LaputaSnap
             if (_buffer == null || _buffer.Width != w || _buffer.Height != h)
             {
                 if (_buffer != null) _buffer.Dispose();
-                _buffer = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+                // 必须是「预乘 alpha」(PArgb)：UpdateLayeredWindow 要求预乘，用普通 Argb 会
+                // 把半透明的光晕按全强度叠加，看起来像一层糊在贴图上的暗影。
+                _buffer = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             }
             using (Graphics g = Graphics.FromImage(_buffer))
             {

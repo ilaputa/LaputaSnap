@@ -91,6 +91,8 @@ namespace LaputaSnap
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
             TopMost = true;
+            // 窗口图标必须显式给：否则 Alt+Tab / 任务视图里这张贴图会顶着 .NET 的默认图标
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             DoubleBuffered = true;
             BackColor = Color.White;
             Padding = new Padding(BorderWidth);
@@ -417,9 +419,8 @@ namespace LaputaSnap
                     _shadow.Show();
                 }
                 if (_shadow.IsDisposed) return;
-                _shadow.Follow(this, WindowRadius);
-                // 两层都是置顶窗：重设一次 TopMost 保证贴图压在阴影上面
-                TopMost = _pinned;
+                TopMost = _pinned;                       // 先定贴图自己的层级
+                _shadow.Follow(this, WindowRadius);      // 再把阴影压到贴图正下方（同一层级带）
             }
             catch (Exception ex) { Log.Write("贴图阴影失败: " + ex.Message); }
         }
@@ -453,6 +454,8 @@ namespace LaputaSnap
             }
             if (WindowState == FormWindowState.Normal && ShowInTaskbar) ShowInTaskbar = false;
             ApplyWindowRegion();
+            // ShowInTaskbar 改动会重建窗口句柄，置顶状态会跟着丢，这里补回来
+            if (TopMost != _pinned) TopMost = _pinned;
             SyncShadow();
             Invalidate();
         }
@@ -551,6 +554,7 @@ namespace LaputaSnap
             _pinned = !_pinned;
             TopMost = _pinned;
             Log.Write("贴图置顶: " + _pinned);
+            SyncShadow();   // 层级换了，阴影跟着重排，避免只剩一圈影子
             Invalidate();
         }
 

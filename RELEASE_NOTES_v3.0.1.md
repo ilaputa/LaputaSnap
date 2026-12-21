@@ -1,11 +1,12 @@
 # LaputaSnap v3.0.1 — Fixes / 修正版
 
-> A small patch on top of v3.0.0: three annotation fixes that had been reported against the
-> rewritten build, and one localisation gap in the native dialogs. No new features, no
-> behaviour removed, no configuration migration.
+> A small patch on top of v3.0.0: three annotation fixes reported against the rewritten
+> build, one localisation gap in the native dialogs, and two pin-window fixes (the drop
+> shadow could smear over the pinned image, and the pin had no window icon). No new
+> features, no behaviour removed, no configuration migration.
 >
-> v3.0.0 之后的一版修正：三个标注相关的缺陷 + 原生弹窗的多语言缺口。不加新功能、不删旧行为、
-> 不需要迁移配置。
+> v3.0.0 之后的一版修正：三个标注相关的缺陷、原生弹窗的多语言缺口，外加两处贴图窗问题
+> （投影会糊在贴图上、贴图窗没有窗口图标）。不加新功能、不删旧行为、不需要迁移配置。
 
 ---
 
@@ -52,6 +53,27 @@ ko-KR, de-DE, fr-FR, es-ES, it-IT, pt-PT, nl-NL, pl-PL, ru-RU, tr-TR, vi-VN, id-
 
 Program version, installer `$version` and the front end's `APP_VERSION` / static fallback
 label are all `3.0.1`.
+
+**5. Pin window: drop shadow no longer smears over the image (`PinShadow.cs`, `PinForm.cs`)**
+
+Two problems in the shadow layer that sits around a pinned image:
+
+- the shadow window was created *after* the pin and was always top-most on its own, so it
+  could stack **above** the pinned image instead of behind it — the image then looked like a
+  hazy patch with only a window shadow left;
+- its layered bitmap used straight alpha while `UpdateLayeredWindow` expects **premultiplied**
+  alpha, so the faint halo was composited at full strength and painted dark strokes across
+  the image.
+
+The shadow now never sets top-most by itself; it is re-inserted directly **below** the pin
+window (`SetWindowPos`) every time the pin moves, resizes or toggles always-on-top, so the
+two always travel together in the same z-order band. The buffer is `Format32bppPArgb`, and
+the pin re-asserts its own top-most state after a handle rebuild (minimise / restore).
+
+**6. Pin window: correct window icon (`PinForm.cs`)**
+
+The pin form never set `Icon`, so Alt+Tab, Task View and Task Manager showed the generic
+.NET icon instead of the LaputaSnap logo. It now takes the icon embedded in the executable.
 
 ### Downloads
 
@@ -108,6 +130,24 @@ it-IT、pt-PT、nl-NL、pl-PL、ru-RU、tr-TR、vi-VN、id-ID、zh-TW）。
 **版本号**
 
 程序版本、安装脚本 `$version`、前端 `APP_VERSION` 与静态兜底标签统一为 `3.0.1`。
+
+**5. 贴图窗：投影不再糊在图上（`PinShadow.cs`、`PinForm.cs`）**
+
+贴图外面那层阴影有两个问题：
+
+- 阴影窗是在贴图之后创建的、而且自己写死置顶，所以它会**浮到贴图上面**——看起来就是截图上
+  蒙了一层灰，只剩一圈窗口阴影；
+- 它的分层位图用的是普通 alpha，而 `UpdateLayeredWindow` 要求**预乘 alpha**，淡淡的投影
+  被按全强度叠加，等于在图上画了几道暗线。
+
+现在阴影层从不自己置顶，每次贴图移动、缩放、切换置顶时都用 `SetWindowPos` 把它重新插到
+贴图**正下方**，两层永远在同一个层级带里一起走；位图改为 `Format32bppPArgb`；贴图在句柄
+重建（最小化/还原）后会重新确认自己的置顶状态。
+
+**6. 贴图窗：窗口图标（`PinForm.cs`）**
+
+贴图窗从来没设过 `Icon`，Alt+Tab、任务视图、任务管理器里显示的都是 .NET 默认图标，而不是
+LaputaSnap 的 LOGO。现在直接取可执行文件内嵌的图标。
 
 ### 下载
 
