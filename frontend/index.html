@@ -982,7 +982,7 @@
       <!-- 固定状态栏 -->
       <div class="settings-statusbar" style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--settings-line);background:var(--settings-card);font-size:11px;color:var(--settings-muted);">
         <span id="settingsSaveStatus">● 设置已保存</span>
-        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v3.0.1</span><span style="opacity:.45;">·</span><span style="opacity:.85;letter-spacing:.01em;">by Nathan Wang</span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/logo.svg" alt="LaputaSnap" draggable="false" style="width:16px;height:16px;object-fit:contain;opacity:.9;" /><span id="settingsVersionLabel">v3.0.2</span><span style="opacity:.45;">·</span><span style="opacity:.85;letter-spacing:.01em;">by Nathan Wang</span></span>
       </div>
 
       <!-- 二次确认弹窗 -->
@@ -1012,6 +1012,7 @@
       shapeFilled: false,
       lineStyle: 'solid', // 线型：solid | dash | dot | dashdot（形状描边 / 箭头 / 连线共用）
       stepCounter: 1,
+      lastPointerPt: null, // 画布内最后一次指针位置（Shift 吸附实时重算用）
       annotations: [],
       redoStack: [],
       selectedIndex: -1, // 当前选中的标注索引
@@ -2094,6 +2095,43 @@
       return false;
     }
 
+    // 按住 Shift 绘制直线 / 箭头 / 连线时，吸附到 0°、45°、90°、135° … （即水平、垂直、±45°/±135°）
+    const SHIFT_SNAP_STEP = Math.PI / 4;
+    function snapToDirections(origin, pt, enabled) {
+      if (!enabled || !origin) return { x: pt.x, y: pt.y };
+      const dx = pt.x - origin.x, dy = pt.y - origin.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) return { x: pt.x, y: pt.y };
+      const angle = Math.round(Math.atan2(dy, dx) / SHIFT_SNAP_STEP) * SHIFT_SNAP_STEP;
+      // 把 1e-17 一类的浮点残差收敛成 0，保证水平/垂直方向绝对笔直
+      let cos = Math.cos(angle), sin = Math.sin(angle);
+      if (Math.abs(cos) < 1e-9) cos = 0;
+      if (Math.abs(sin) < 1e-9) sin = 0;
+      if (Math.abs(cos - 1) < 1e-9) cos = 1;
+      if (Math.abs(cos + 1) < 1e-9) cos = -1;
+      if (Math.abs(sin - 1) < 1e-9) sin = 1;
+      if (Math.abs(sin + 1) < 1e-9) sin = -1;
+      return { x: origin.x + cos * len, y: origin.y + sin * len };
+    }
+
+    // 箭头草稿：由起点 + 当前端点算终点/控制点（Shift 时先吸附方向）
+    function updateArrowDraft(pt, shiftKey) {
+      const d = state.currentDraft;
+      if (!d || d.type !== 'arrow' || !state.dragStart) return;
+      const s = state.dragStart;
+      const p = snapToDirections(s, pt, shiftKey);
+      const dx = p.x - s.x, dy = p.y - s.y;
+      const midX = (s.x + p.x) / 2;
+      const midY = (s.y + p.y) / 2;
+      // 直线与放射大箭头默认轻微/零弯曲，弧形箭头默认 25% 优雅弧度（后续均可拖拽蓝点任意调弧度）
+      const bendFactor = d.variant === 'curved' || d.variant === 'radialSolid' || d.variant === 'radialHollow' ? 0.25 : 0;
+      d.end = { x: p.x, y: p.y };
+      d.control = {
+        x: midX - dy * bendFactor,
+        y: midY + dx * bendFactor
+      };
+    }
+
     canvas.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const pt = getCanvasCoords(e);
@@ -2111,19 +2149,25 @@
       }
       if (state.tool === 'eraser') { state.isDrawing = true; eraseAtPoint(pt); return; }
       if (state.tool === 'polyline') {
+        // 按住 Shift：本段与前一点之间吸附到 0°/45°/90°/135° 等 8 个方向
+        const aim = state.polylineDraft && state.polylineDraft.points.length
+          ? snapToDirections(state.polylineDraft.points[state.polylineDraft.points.length - 1], pt, e.shiftKey)
+          : pt;
         if (!state.polylineDraft) {
           state.polylineDraft = {
-            type: 'polyline', points: [pt], color: state.color, strokeWidth: state.strokeWidth,
+            type: 'polyline', points: [aim], color: state.color, strokeWidth: state.strokeWidth,
             closed: false, filled: state.shapeFilled, lineStyle: state.lineStyle
           };
         } else {
           const first = state.polylineDraft.points[0];
-          const near = Math.hypot(pt.x - first.x, pt.y - first.y) <= Math.max(10, (state.polylineDraft.strokeWidth || 3.5) * 2.2);
+          const near = Math.hypot(aim.x - first.x, aim.y - first.y) <= Math.max(10, (state.polylineDraft.strokeWidth || 3.5) * 2.2);
           // 点回起点自动闭合（替代原来的「闭合多边形」按钮）
           if (near && state.polylineDraft.points.length >= 3) { finishPolyline(true); return; }
-          state.polylineDraft.points.push(pt);
+          // Shift 吸附后与前一点重合则不落点，避免出现零长度线段
+          const lastPt = state.polylineDraft.points[state.polylineDraft.points.length - 1];
+          if (Math.hypot(aim.x - lastPt.x, aim.y - lastPt.y) > 1) state.polylineDraft.points.push(aim);
         }
-        state.polylineHoverPt = pt;
+        state.polylineHoverPt = aim;
         renderCanvas();
         return;
       }
@@ -2328,7 +2372,13 @@
       }
 
       const pt = getCanvasCoords(e);
-      if (state.polylineDraft) { state.polylineHoverPt=pt; renderCanvas(); return; }
+      state.lastPointerPt = pt;
+      if (state.polylineDraft) {
+        const lastPt = state.polylineDraft.points[state.polylineDraft.points.length - 1];
+        state.polylineHoverPt = snapToDirections(lastPt, pt, e.shiftKey);
+        renderCanvas();
+        return;
+      }
       if (state.tool === 'eraser' && state.isDrawing) { eraseAtPoint(pt); return; }
 
       // 拖拽气泡尾巴尖端（改变方向与长度）
@@ -2393,18 +2443,7 @@
       if (state.currentDraft.type === 'pen' || state.currentDraft.type === 'highlighter' || state.currentDraft.type === 'mosaicBrush') {
         state.currentDraft.points.push(pt);
       } else if (state.currentDraft.type === 'arrow') {
-        const s = state.dragStart;
-        const dx = pt.x - s.x;
-        const dy = pt.y - s.y;
-        const midX = (s.x + pt.x) / 2;
-        const midY = (s.y + pt.y) / 2;
-        // 直线与放射大箭头默认轻微/零弯曲，弧形箭头默认 25% 优雅弧度（后续均可拖拽蓝点任意调弧度）
-        const bendFactor = state.currentDraft.variant === 'curved' || state.currentDraft.variant === 'radialSolid' || state.currentDraft.variant === 'radialHollow' ? 0.25 : 0;
-        state.currentDraft.end = pt;
-        state.currentDraft.control = {
-          x: midX - dy * bendFactor,
-          y: midY + dx * bendFactor
-        };
+        updateArrowDraft(pt, e.shiftKey);
       } else {
         state.currentDraft.w = pt.x - state.dragStart.x;
         state.currentDraft.h = pt.y - state.dragStart.y;
@@ -2451,6 +2490,24 @@
         state.isDrawing = false;
         renderCanvas();
       }
+    });
+
+    // 绘制过程中按下 / 松开 Shift 即时切换方向吸附，不必再挪动鼠标
+    ['keydown', 'keyup'].forEach((type) => {
+      window.addEventListener(type, (e) => {
+        if (e.key !== 'Shift') return;
+        const shift = type === 'keydown';
+        const p = state.lastPointerPt;
+        if (!p) return;
+        if (state.isDrawing && state.currentDraft && state.currentDraft.type === 'arrow') {
+          updateArrowDraft(p, shift);
+          renderCanvas();
+        } else if (state.polylineDraft) {
+          const last = state.polylineDraft.points[state.polylineDraft.points.length - 1];
+          state.polylineHoverPt = snapToDirections(last, p, shift);
+          renderCanvas();
+        }
+      });
     });
 
     // [修复] 气泡样式切换：默认作用到当前选中的气泡对象（与箭头 setArrowVariant 行为一致）；
@@ -2513,7 +2570,7 @@
     }if(a.type==='step')return Math.hypot(p.x-a.x,p.y-a.y)<18;if(a.type==='text')return Math.abs(p.x-a.x)<150&&Math.abs(p.y-a.y)<42;if(a.type==='callout'){const l=getCalloutLayout(a);const pad=8;if(p.x>=l.bx-pad&&p.x<=l.bx+l.boxW+pad&&p.y>=l.by-pad&&p.y<=l.by+l.boxH+pad)return true;const g=(a.bubbleStyle!=='leader-callout')?calloutTailGeom(l,a.tailW||20,!!a.transparent):null;if(g&&pointInTriangle(p,g.p1,{x:l.tipX,y:l.tipY},g.p2))return true;return Math.hypot(p.x-l.tipX,p.y-l.tipY)<=16;}return false;}
     // 射线法判断点是否在多边形内部（闭合多边形填充后可整块选中/擦除）
     function pointInPolygon(p,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;if(((yi>p.y)!==(yj>p.y))&&(p.x<(xj-xi)*(p.y-yi)/((yj-yi)||1e-9)+xi))inside=!inside;}return inside;}
-    function eraseAtPoint(p){for(let i=state.annotations.length-1;i>=0;i--){if(annotationHit(state.annotations[i],p)){pushHistory();state.annotations.splice(i,1);if(state.selectedIndex===i)state.selectedIndex=-1;else if(state.selectedIndex>i)state.selectedIndex--;renderCanvas();break;}}}
+    function eraseAtPoint(p){for(let i=state.annotations.length-1;i>=0;i--){if(annotationHit(state.annotations[i],p)){pushHistory();state.annotations.splice(i,1);if(state.selectedIndex===i)state.selectedIndex=-1;else if(state.selectedIndex>i)state.selectedIndex--;syncStepCounter();renderCanvas();break;}}}
     // 双击画面：与「完成并复制」按钮一致，完成截图、保存到系统剪贴板并退出编辑层。
     // 用 document 级监听，双击选区框、遮罩或画面任意空白处都能完成；
     // 工具栏、输入框、OCR 面板等交互控件上的双击不触发，直线连画下仍是「结束连线」。
@@ -3026,14 +3083,25 @@
     }
 
     function resetStepCounter() {
-      state.stepCounter = 1;
-      updateStepCounterUI();
-      showToast('序号计数器已重置为 1');
+      syncStepCounter(true);
+      showToast('序号计数器已按现有标注重新计数，下一个为 ' + state.stepCounter);
     }
 
     function updateStepCounterUI() {
       const el = document.getElementById('nextStepLabel');
       if (el) el.textContent = String(state.stepCounter);
+    }
+
+    // 撤销/重做/擦除之后，序号必须与画布上残留的最大编号接上，不能沿用被撤销掉的数字
+    function syncStepCounter(notify) {
+      let max = 0;
+      (state.annotations || []).forEach((a) => {
+        if (a && a.type === 'step' && Number.isFinite(a.num) && a.num > max) max = a.num;
+      });
+      state.stepCounter = max + 1;
+      updateStepCounterUI();
+      if (notify && typeof renderCanvas === 'function') renderCanvas();
+      return state.stepCounter;
     }
 
     function undoAnnotation() {
@@ -3044,6 +3112,7 @@
       state.redoStack.push(JSON.parse(JSON.stringify(state.annotations)));
       state.annotations = state._history.pop();
       state.selectedIndex = -1;
+      syncStepCounter();
       renderCanvas();
     }
 
@@ -3056,6 +3125,7 @@
       state._history.push(JSON.parse(JSON.stringify(state.annotations)));
       state.annotations = state.redoStack.pop();
       state.selectedIndex = -1;
+      syncStepCounter();
       renderCanvas();
     }
 
@@ -3064,6 +3134,7 @@
       pushHistory();
       state.annotations = [];
       state.selectedIndex = -1;
+      syncStepCounter();
       renderCanvas();
       showToast('已清空当前画布标注');
     }
@@ -3173,7 +3244,7 @@
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'laputasnap.settings.v1';
       // 版本号：默认与原生端 Program.Version 保持一致，运行时再由 get_version 校正（见 syncVersion）
-      let APP_VERSION = 'v3.0.1';
+      let APP_VERSION = 'v3.0.2';
 
       // ---------- 8.1 默认配置（八分类，逐项对齐开发提示词） ----------
       function defaultSettings() {
@@ -3402,7 +3473,9 @@
           state.mosaicColor = i.mosaicColor || '#0F172A';
           { const mc = document.getElementById('mosaicColorInput'); if (mc) mc.value = state.mosaicColor; }
           state.stepCounter = i.stepStart;
-          if (typeof updateStepCounterUI === 'function') updateStepCounterUI();
+          // 画布上已有序号时，下一个编号必须接上现有最大号，避免与设置里的起始值冲突重复
+          if (state.annotations && state.annotations.some((a) => a && a.type === 'step') && typeof syncStepCounter === 'function') syncStepCounter();
+          else if (typeof updateStepCounterUI === 'function') updateStepCounterUI();
           if (typeof renderCanvas === 'function') renderCanvas();
           applyTheme();
           applyMaskSettings();

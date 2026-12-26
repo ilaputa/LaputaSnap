@@ -9,7 +9,7 @@ $src = Join-Path $root "src"
 $out = Join-Path $root "out"
 $dist = Join-Path $root "dist"
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$version = "3.0.1"
+$version = "3.0.2"
 
 # 0) 先构建最新程序
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build.ps1")

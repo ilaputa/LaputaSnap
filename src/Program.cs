@@ -8,7 +8,7 @@ namespace LaputaSnap
 {
     internal static class Program
     {
-        public const string Version = "3.0.1";
+        public const string Version = "3.0.2";
         private static Mutex _mutex;
 
         [STAThread]
